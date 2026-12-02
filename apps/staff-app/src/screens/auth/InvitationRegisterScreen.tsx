@@ -71,7 +71,7 @@ export function InvitationRegisterScreen({ route, navigation }: Props) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         password: password.trim(),
-        role_mapping: 'invite_link',
+        role_mapping: 'strict',
       });
       const photoUrl = await uploadsService.uploadProfilePhoto({
         uri: photoUri,
