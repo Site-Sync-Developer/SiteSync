@@ -480,9 +480,36 @@ router.post('/messages', wrap(async (req: AuthedRequest, res) => {
   const serialized = S.message(msg);
   // Deliver to each participant's user room so they receive messages even when not in the conversation room.
   // Skip sender — they already have the HTTP response + client mutation.
+  const sender = await prisma.user.findUnique({
+    where: { id: req.userId! },
+    select: { firstName: true, lastName: true },
+  });
+  const senderName = sender ? `${sender.firstName} ${sender.lastName}`.trim() : 'Someone';
+  const preview = msg.content?.trim() || 'Sent an attachment';
   for (const p of conv.participants) {
     if (p.userId !== req.userId!) {
       io?.to(`user:${p.userId}`).emit('new-message', serialized);
+      // Persist an in-app notification (no push: chat already notifies via socket/local push).
+      try {
+        const n = await prisma.notification.create({
+          data: {
+            userId: p.userId,
+            title: `New message from ${senderName}`,
+            body: preview.length > 120 ? `${preview.slice(0, 117)}…` : preview,
+            type: 'chat',
+          },
+        });
+        io?.to(`user:${p.userId}`).emit('new-notification', {
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          type: n.type,
+          read: n.read,
+          created_at: n.createdAt.toISOString(),
+        });
+      } catch {
+        // never block message delivery on notification failure
+      }
     }
   }
 

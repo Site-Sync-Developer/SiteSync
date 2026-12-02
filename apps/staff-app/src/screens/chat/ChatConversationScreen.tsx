@@ -229,9 +229,20 @@ export function ChatConversationScreen() {
       const join = () => socket?.emit('join-conversation', conversationId);
       join();
       socket?.on('connect', join);
+      // Append incoming messages live so the open conversation updates instantly.
+      const onNewMessage = (msg: Message) => {
+        if (msg.conversation_id !== conversationId) return;
+        queryClient.setQueryData<Message[]>(['chat', 'messages', conversationId], (prev) => {
+          if (!prev) return [msg];
+          return prev.some((m) => m.id === msg.id) ? prev : [...prev, msg];
+        });
+        queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+      };
+      socket?.on('new-message', onNewMessage);
       return () => {
         setActiveChatConversationId(null);
         socket?.off('connect', join);
+        socket?.off('new-message', onNewMessage);
         socket?.emit('leave-conversation', conversationId);
         if (user?.id) {
           void queryClient.invalidateQueries({ queryKey: ['chat', 'unread-count', user.id] });
@@ -253,10 +264,15 @@ export function ChatConversationScreen() {
       const caption = vars.caption.trim();
       return chatService.sendMessage(conversationId, caption, attachmentUrl);
     },
-    onSuccess: () => {
+    onSuccess: (sent) => {
       setDraft('');
       setPending(null);
-      queryClient.invalidateQueries({ queryKey: ['chat', 'messages', conversationId] });
+      // Show the sent message immediately instead of waiting for a refetch.
+      if (sent?.id) {
+        queryClient.setQueryData<Message[]>(['chat', 'messages', conversationId], (prev) =>
+          prev && !prev.some((m) => m.id === sent.id) ? [...prev, sent] : prev ?? [sent]
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
     },
     onError: (e: Error) => {

@@ -19,7 +19,7 @@ export function openNotifications(navigation: NavigationProp<ParamListBase>): vo
   navigation.dispatch(
     CommonActions.navigate({
       name: 'Settings',
-      params: { screen: 'Notifications' },
+      params: { screen: 'Notifications', initial: false },
     })
   );
 }

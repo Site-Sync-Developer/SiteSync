@@ -1,3 +1,15 @@
 {
-  "expo": {}
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "b4f2c2d3-b134-435e-beca-0838abfd07d3"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.sitesyncapp.staff4dshirern",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
 }

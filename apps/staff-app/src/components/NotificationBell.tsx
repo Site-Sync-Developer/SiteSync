@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NavigationProp, ParamListBase } from '@react-navigation/native';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { notificationsService } from '@sitesync/shared';
+import { notificationsService, getSocket } from '@sitesync/shared';
 import { openNotifications } from '../navigation/openNotifications';
 
 export function NotificationBell() {
@@ -15,6 +15,17 @@ export function NotificationBell() {
     queryFn: () => notificationsService.getAll(),
     staleTime: 20_000,
   });
+
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    const refresh = () => void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    socket.on('new-notification', refresh);
+    return () => {
+      socket.off('new-notification', refresh);
+    };
+  }, [queryClient]);
 
   const unread = items.filter((n) => !n.read).length;
 

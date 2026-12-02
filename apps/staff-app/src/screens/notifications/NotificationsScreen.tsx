@@ -136,6 +136,11 @@ export function NotificationsScreen() {
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.id}
+        ListEmptyComponent={
+          <View style={styles.centered}>
+            <Text style={{ color: '#707173', marginTop: 40 }}>No notifications yet.</Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <NotificationItem
             item={item}
