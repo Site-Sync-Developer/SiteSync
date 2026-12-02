@@ -14,6 +14,7 @@ import jobCompletionsRoutes from './routes/jobCompletions';
 import incidentsRoutes from './routes/incidents';
 import onboardingRoutes from './routes/onboarding';
 import uploadsRoutes from './routes/uploads';
+import documentsRoutes from './routes/documents';
 import companyInvitationsRoutes from './routes/company-invitations';
 import xeroRoutes from './routes/xero';
 import pushRoutes from './routes/push';
@@ -58,6 +59,7 @@ export function createApp() {
   app.use('/api/incidents', incidentsRoutes);
   app.use('/api/onboarding', onboardingRoutes);
   app.use('/api/uploads', uploadsRoutes);
+  app.use('/api/documents', documentsRoutes);
   app.use('/api/xero', xeroRoutes);
   app.use('/api/push', pushRoutes);
   app.use('/api/governance', governanceRoutes);

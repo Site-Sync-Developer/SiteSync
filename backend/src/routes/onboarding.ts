@@ -168,6 +168,25 @@ router.post('/remind/:userId', async (req: AuthedRequest, res) => {
 });
 
 router.get('/', async (req: AuthedRequest, res) => {
+  // Backfill: staff/supervisors created before onboarding records existed (or never opened
+  // their forms) have no record and would otherwise be invisible to admins.
+  const missing = await prisma.user.findMany({
+    where: {
+      role: { in: ['staff', 'supervisor'] },
+      isActive: true,
+      deletedAt: null,
+      onboardingRecords: { none: {} },
+      ...(req.userRole === 'superadmin' ? {} : { companyId: req.companyId! }),
+    },
+    select: { id: true },
+  });
+  if (missing.length > 0) {
+    await prisma.onboardingRecord.createMany({
+      data: missing.map((u) => ({ userId: u.id, status: 'pending' })),
+      skipDuplicates: true,
+    });
+  }
+
   const where =
     req.userRole === 'superadmin'
       ? {}
