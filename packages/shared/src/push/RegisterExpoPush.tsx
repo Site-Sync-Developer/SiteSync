@@ -5,16 +5,25 @@ import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { useAuthContext } from "../hooks/AuthContext";
 import { pushService } from "../api/pushService";
+import { getActiveChatConversationId } from "../chat/chatVisibility";
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    // Keep compatibility across Expo notification behavior versions.
-    shouldShowAlert: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async (notification) => {
+    // Don't pop a banner for a chat message while that conversation is on screen.
+    const data = notification.request.content.data as
+      | { action_params?: { conversationId?: string } }
+      | undefined;
+    const convId = data?.action_params?.conversationId;
+    const suppress = Boolean(convId) && convId === getActiveChatConversationId();
+    return {
+      // Keep compatibility across Expo notification behavior versions.
+      shouldShowAlert: !suppress,
+      shouldShowBanner: !suppress,
+      shouldShowList: !suppress,
+      shouldPlaySound: !suppress,
+      shouldSetBadge: true,
+    };
+  },
 });
 
 /**
@@ -45,7 +54,7 @@ export function RegisterExpoPush() {
       if (Platform.OS === "android") {
         await Notifications.setNotificationChannelAsync("default", {
           name: "default",
-          importance: Notifications.AndroidImportance.DEFAULT,
+          importance: Notifications.AndroidImportance.HIGH,
         });
       }
 

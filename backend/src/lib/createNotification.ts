@@ -43,7 +43,7 @@ export async function createNotification(
     where: { id: params.userId },
     select: { expoPushToken: true },
   });
-  await sendExpoPushToToken(u?.expoPushToken, {
+  const pushResult = await sendExpoPushToToken(u?.expoPushToken, {
     title: params.title,
     body: params.body,
     data: {
@@ -53,6 +53,12 @@ export async function createNotification(
       action_params: params.actionParams,
     },
   });
+  if (pushResult.deviceNotRegistered) {
+    // Token is dead (app uninstalled / token rotated): stop sending to it.
+    await prisma.user
+      .updateMany({ where: { id: params.userId, expoPushToken: u?.expoPushToken }, data: { expoPushToken: null } })
+      .catch(() => undefined);
+  }
 
   return n;
 }

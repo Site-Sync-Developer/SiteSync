@@ -2,6 +2,7 @@ import React, { useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
 import { notificationsService } from '@sitesync/shared';
 import type { Notification } from '@sitesync/shared';
@@ -136,9 +137,12 @@ export function NotificationsScreen() {
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.id}
+        contentContainerStyle={notifications.length === 0 ? styles.emptyContainer : undefined}
         ListEmptyComponent={
-          <View style={styles.centered}>
-            <Text style={{ color: '#707173', marginTop: 40 }}>No notifications yet.</Text>
+          <View style={styles.empty}>
+            <Ionicons name="notifications-off-outline" size={48} color="#c5b8d4" />
+            <Text style={styles.emptyTitle}>No notifications</Text>
+            <Text style={styles.emptyBody}>You're all caught up. New alerts will show up here.</Text>
           </View>
         }
         renderItem={({ item }) => (
@@ -157,6 +161,10 @@ export function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5', padding: 16 },
+  emptyContainer: { flexGrow: 1, justifyContent: 'center' },
+  empty: { alignItems: 'center', paddingHorizontal: 32 },
+  emptyTitle: { marginTop: 12, fontSize: 16, fontWeight: '600', color: '#4a026f' },
+  emptyBody: { marginTop: 4, fontSize: 13, color: '#707173', textAlign: 'center' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   item: {
     backgroundColor: '#fff',

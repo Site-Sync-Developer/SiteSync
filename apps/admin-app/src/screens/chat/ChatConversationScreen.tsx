@@ -149,7 +149,7 @@ export function ChatConversationScreen() {
     let cancelled = false;
     void (async () => {
       try {
-        await Promise.all(unread.map((m) => chatService.markMessageRead(m.id)));
+        await chatService.markConversationRead(conversationId);
         if (cancelled) return;
         queryClient.setQueryData<Message[]>(['chat', 'messages', conversationId], (prev) => {
           if (!prev) return prev;
@@ -162,6 +162,7 @@ export function ChatConversationScreen() {
         });
         await queryClient.refetchQueries({ queryKey: ['chat', 'unread-count', uid] });
         await queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       } catch {
         // refetch from server on next focus / invalidate
       }

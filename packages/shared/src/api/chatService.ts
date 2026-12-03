@@ -50,6 +50,10 @@ export const chatService = {
     return data;
   },
 
+  async markConversationRead(conversationId: string): Promise<void> {
+    await axiosInstance.put(`/chat/conversations/${conversationId}/read`);
+  },
+
   async markMessageRead(messageId: string): Promise<void> {
     await axiosInstance.put(`/chat/messages/${messageId}/read`);
   },

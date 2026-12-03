@@ -7,6 +7,7 @@ import { authMiddleware } from '../middleware/auth';
 import * as S from '../lib/serialize';
 import { canViewProject } from '../lib/projectAccess';
 import type { Server as IoServer } from 'socket.io';
+import { createNotification } from '../lib/createNotification';
 
 type AsyncHandler = (req: AuthedRequest, res: Response, next: NextFunction) => Promise<unknown>;
 const wrap = (fn: AsyncHandler) => (req: AuthedRequest, res: Response, next: NextFunction) =>
@@ -20,16 +21,19 @@ router.use((req: AuthedRequest, res, next) => {
   }
   next();
 });
-router.use(async (req: AuthedRequest, _res, next) => {
+const lastPresenceTouch = new Map<string, number>();
+const PRESENCE_TOUCH_MS = 60_000;
+router.use((req: AuthedRequest, _res, next) => {
   // Keep presence ("last seen") fresh while user is active in chat.
-  if (req.userId) {
-    try {
-      await prisma.user.update({
-        where: { id: req.userId },
-        data: { lastLoginAt: new Date() },
-      });
-    } catch {
-      // Ignore presence touch errors for chat responses.
+  // Throttled and fire-and-forget so it never slows chat responses.
+  const uid = req.userId;
+  if (uid) {
+    const now = Date.now();
+    if (now - (lastPresenceTouch.get(uid) ?? 0) > PRESENCE_TOUCH_MS) {
+      lastPresenceTouch.set(uid, now);
+      void prisma.user
+        .update({ where: { id: uid }, data: { lastLoginAt: new Date() } })
+        .catch(() => undefined);
     }
   }
   next();
@@ -478,42 +482,35 @@ router.post('/messages', wrap(async (req: AuthedRequest, res) => {
 
   const io = getIo(req);
   const serialized = S.message(msg);
-  // Deliver to each participant's user room so they receive messages even when not in the conversation room.
-  // Skip sender — they already have the HTTP response + client mutation.
-  const sender = await prisma.user.findUnique({
-    where: { id: req.userId! },
-    select: { firstName: true, lastName: true },
-  });
-  const senderName = sender ? `${sender.firstName} ${sender.lastName}`.trim() : 'Someone';
-  const preview = msg.content?.trim() || 'Sent an attachment';
-  for (const p of conv.participants) {
-    if (p.userId !== req.userId!) {
-      io?.to(`user:${p.userId}`).emit('new-message', serialized);
-      // Persist an in-app notification (no push: chat already notifies via socket/local push).
-      try {
-        const n = await prisma.notification.create({
-          data: {
-            userId: p.userId,
-            title: `New message from ${senderName}`,
-            body: preview.length > 120 ? `${preview.slice(0, 117)}…` : preview,
-            type: 'chat',
-          },
-        });
-        io?.to(`user:${p.userId}`).emit('new-notification', {
-          id: n.id,
-          title: n.title,
-          body: n.body,
-          type: n.type,
-          read: n.read,
-          created_at: n.createdAt.toISOString(),
-        });
-      } catch {
-        // never block message delivery on notification failure
-      }
-    }
+  const recipients = conv.participants.filter((p) => p.userId !== req.userId!);
+  // Deliver to each participant's user room first so the message is instant.
+  for (const p of recipients) {
+    io?.to(`user:${p.userId}`).emit('new-message', serialized);
   }
 
   res.status(201).json(serialized);
+
+  // In-app notification + Expo push run after the response so they never delay sending.
+  void (async () => {
+    const sender = await prisma.user.findUnique({
+      where: { id: req.userId! },
+      select: { firstName: true, lastName: true },
+    });
+    const senderName = sender ? `${sender.firstName} ${sender.lastName}`.trim() : 'Someone';
+    const preview = msg.content?.trim() || 'Sent an attachment';
+    const body = preview.length > 120 ? `${preview.slice(0, 117)}…` : preview;
+    await Promise.all(
+      recipients.map((p) =>
+        createNotification(prisma, io, {
+          userId: p.userId,
+          title: `New message from ${senderName}`,
+          body,
+          type: 'chat',
+          actionParams: { conversationId },
+        }).catch(() => undefined)
+      )
+    );
+  })();
 }));
 
 router.put('/messages/:id', wrap(async (req: AuthedRequest, res) => {
@@ -573,6 +570,41 @@ router.delete('/messages/:id', wrap(async (req: AuthedRequest, res) => {
   res.status(204).send();
 }));
 
+/** Mark the user's unread chat notifications for a conversation as read. */
+async function clearChatNotifications(userId: string, conversationId: string) {
+  await prisma.notification.updateMany({
+    where: {
+      userId,
+      type: 'chat',
+      read: false,
+      actionParams: { path: ['conversationId'], equals: conversationId },
+    },
+    data: { read: true },
+  });
+}
+
+/** PUT /chat/conversations/:id/read — mark every message from others read in one request. */
+router.put('/conversations/:id/read', wrap(async (req: AuthedRequest, res) => {
+  const uid = req.userId!;
+  const conv = await prisma.conversation.findFirst({
+    where: {
+      id: req.params.id,
+      companyId: req.companyId!,
+      participants: { some: { userId: uid } },
+    },
+    select: { id: true },
+  });
+  if (!conv) return res.status(404).json({ error: 'Not found' });
+  await prisma.$executeRaw`
+    UPDATE "Message"
+    SET "read_by" = array_append("read_by", ${uid})
+    WHERE "conversation_id" = ${conv.id}
+      AND "sender_id" <> ${uid}
+      AND NOT (${uid} = ANY("read_by"))`;
+  await clearChatNotifications(uid, conv.id);
+  res.status(204).send();
+}));
+
 router.put('/messages/:id/read', wrap(async (req: AuthedRequest, res) => {
   const m = await prisma.message.findUnique({
     where: { id: req.params.id },
@@ -594,6 +626,7 @@ router.put('/messages/:id/read', wrap(async (req: AuthedRequest, res) => {
     where: { id: req.params.id },
     data: { readBy },
   });
+  await clearChatNotifications(req.userId!, m.conversationId);
   res.status(204).send();
 }));
 

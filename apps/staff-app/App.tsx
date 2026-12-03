@@ -9,7 +9,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuthContext, SocketProvider, RegisterExpoPush } from '@sitesync/shared';
 import { RootNavigator } from './src/navigation/RootNavigator';
-import { ChatNotificationListener } from './src/components/ChatNotificationListener';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 
 // In Expo SDK 50+, the splash screen no longer auto-hides.
@@ -33,7 +32,6 @@ function AppContent() {
     <NavigationContainer>
       <SocketProvider>
         <RegisterExpoPush />
-        <ChatNotificationListener />
         <RootNavigator />
       </SocketProvider>
       <StatusBar style="auto" />

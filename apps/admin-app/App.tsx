@@ -16,7 +16,6 @@ import {
   RegisterExpoPush,
 } from '@sitesync/shared';
 import { RootNavigator } from './src/navigation/RootNavigator';
-import { ChatNotificationListener } from './src/components/ChatNotificationListener';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -40,7 +39,6 @@ function AppContent() {
     <NavigationContainer>
       <SocketProvider>
         <RegisterExpoPush />
-        <ChatNotificationListener />
         <RootNavigator />
       </SocketProvider>
       <StatusBar style="auto" />
