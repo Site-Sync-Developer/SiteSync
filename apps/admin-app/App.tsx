@@ -4,7 +4,7 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,6 +24,32 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const queryClient = new QueryClient();
 
+/**
+ * Deep links, e.g. https://<admin-web-host>/projects/<projectId> opens that project's edit screen.
+ * Requires the user to be signed in; otherwise the link is ignored and they land on the login screen.
+ */
+const linking: LinkingOptions<ReactNavigation.RootParamList> = {
+  prefixes: process.env.EXPO_PUBLIC_WEB_URL ? [process.env.EXPO_PUBLIC_WEB_URL] : [],
+  config: {
+    screens: {
+      Main: {
+        screens: {
+          Home: {
+            screens: {
+              Projects: {
+                screens: {
+                  ProjectsList: 'projects',
+                  CreateProject: 'projects/:projectId',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
 function AppContent() {
   const { loading } = useAuthContext();
 
@@ -36,7 +62,7 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={linking}>
       <SocketProvider>
         <RegisterExpoPush />
         <RootNavigator />

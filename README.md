@@ -200,7 +200,7 @@ Press `w` in each Expo terminal to open web.
 Copy `backend/.env.example` to `backend/.env` and configure:
 
 - `DATABASE_URL`
-- `DIRECT_URL` (Neon non-pooler URL for Prisma migrations/introspection)
+- `DIRECT_URL` (Supabase direct, non-pooled URL for Prisma migrations/introspection)
 - `JWT_SECRET`
 - `EMAIL_FROM` (sender, for example `developer@sitesync.uk`)
 - `SMTP_HOST`
@@ -210,9 +210,9 @@ Copy `backend/.env.example` to `backend/.env` and configure:
 - `SMTP_PASS`
 - Xero and other optional integration values as needed
 
-For Neon:
-- Set `DATABASE_URL` to the pooled (`-pooler`) connection string for app runtime.
-- Set `DIRECT_URL` to the non-pooled connection string for Prisma CLI operations.
+For Supabase:
+- Set `DATABASE_URL` to the pooled connection string (Supavisor / transaction pooler) for app runtime.
+- Set `DIRECT_URL` to the direct (non-pooled) connection string for Prisma CLI operations.
 
 ### Admin / Staff apps
 
@@ -385,7 +385,7 @@ Then restart app dev servers.
 ## Documentation Index
 
 - Backend API setup and details: [`backend/README.md`](backend/README.md)
-- Go-live runbook (Render + Web + iOS + Android): [`docs/GO_LIVE_GUIDE.md`](docs/GO_LIVE_GUIDE.md)
+- Go-live runbook (Railway + Supabase + Web + iOS + Android): [`docs/GO_LIVE_GUIDE.md`](docs/GO_LIVE_GUIDE.md)
 - PostgreSQL + Postman setup: [`docs/SETUP_DATABASE_AND_POSTMAN.md`](docs/SETUP_DATABASE_AND_POSTMAN.md)
 - Port troubleshooting: [`docs/backend-port-3001-troubleshooting.md`](docs/backend-port-3001-troubleshooting.md)
 - Xero integration guide: [`docs/XERO_INTEGRATION.md`](docs/XERO_INTEGRATION.md)

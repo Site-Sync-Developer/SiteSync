@@ -3,6 +3,8 @@ export type ProjectType = 'regular' | 'callout';
 export interface Project {
   id: string;
   name: string;
+  /** External job reference (e.g. "Sp1140"); unique per company. */
+  job_number?: string | null;
   company_id: string;
   address?: string;
   latitude?: number;

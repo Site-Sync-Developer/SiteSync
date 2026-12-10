@@ -109,6 +109,8 @@ enum ProjectType {
 model Project {
   id          String      @id @default(uuid())
   name        String
+  /// External job reference (e.g. "Sp1140") used to match projects with other systems. Unique per company when set.
+  jobNumber   String?     @map("job_number")
   companyId   String      @map("company_id")
   company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   address     String?
@@ -138,6 +140,8 @@ model Project {
   conversations   Conversation[]
   jobCompletions  JobCompletion[]
   incidents       Incident[]
+
+  @@unique([companyId, jobNumber])
 }
 
 model CompanyInvitation {

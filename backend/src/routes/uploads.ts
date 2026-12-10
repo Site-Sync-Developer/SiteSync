@@ -12,7 +12,7 @@ router.use(authMiddleware);
 
 /**
  * Storage: Cloudflare R2 when R2_* env vars are set (persistent), otherwise local disk
- * (development only; Railway/Render disks are wiped on deploy).
+ * (development only; Railway disks are wiped on deploy).
  *
  * Env: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL
  * (R2_PUBLIC_URL = the bucket's public r2.dev or custom-domain URL, no trailing slash)

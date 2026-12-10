@@ -22,6 +22,19 @@ function isCoordinatesOnlyAddress(addr: string | undefined): boolean {
   return /^-?\d+\.?\d*\s*,\s*-?\d+\.?\d*$/.test(s);
 }
 
+/** Returns undefined when the field is absent, null to clear it, otherwise the trimmed job number. */
+function parseJobNumber(body: Record<string, unknown>): string | null | undefined {
+  const raw = body.job_number !== undefined ? body.job_number : body.jobNumber;
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  const s = String(raw).trim();
+  return s === '' ? null : s;
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002';
+}
+
 async function assertProjectAccess(req: AuthedRequest, projectId: string) {
   const p = await prisma.project.findUnique({ where: { id: projectId } });
   if (!p || p.deletedAt != null) return null;
@@ -97,6 +110,10 @@ router.get('/', async (req: AuthedRequest, res) => {
       where = { deletedAt: null };
     }
   }
+  const qJobNumber = typeof req.query.job_number === 'string' ? req.query.job_number.trim() : '';
+  if (qJobNumber) {
+    where = { AND: [where, { jobNumber: { equals: qJobNumber, mode: 'insensitive' } }] };
+  }
   const list = await prisma.project.findMany({ where, orderBy: { name: 'asc' } });
   res.json(list.map(S.project));
 });
@@ -168,9 +185,13 @@ router.post('/', async (req: AuthedRequest, res) => {
     return res.status(400).json({ error: 'Supervisor and assigned staff must be different users' });
   }
 
-  const p = await prisma.project.create({
+  const jobNumber = parseJobNumber(body);
+  let p;
+  try {
+    p = await prisma.project.create({
     data: {
       name: String(name),
+      jobNumber: jobNumber ?? null,
       companyId,
       createdByUserId: req.userId!,
       address: address ?? null,
@@ -186,7 +207,13 @@ router.post('/', async (req: AuthedRequest, res) => {
       supervisorId: sup.id,
       assignedStaffId: stf.id,
     },
-  });
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      return res.status(409).json({ error: `A project with job number "${jobNumber}" already exists` });
+    }
+    throw err;
+  }
   await notifyProjectAssignment(req, {
     projectName: p.name,
     staffUserId: p.assignedStaffId,
@@ -282,10 +309,14 @@ router.put('/:id', async (req: AuthedRequest, res) => {
     return res.status(400).json({ error: 'Supervisor and assigned staff must be different users' });
   }
 
-  const p = await prisma.project.update({
+  const jobNumber = parseJobNumber(body);
+  let p;
+  try {
+    p = await prisma.project.update({
     where: { id: req.params.id },
     data: {
       ...(name != null && { name: String(name) }),
+      ...(jobNumber !== undefined && { jobNumber }),
       ...(address !== undefined && { address: address || null }),
       ...(latitude !== undefined && { latitude: Number.isNaN(latitude) ? null : latitude }),
       ...(longitude !== undefined && { longitude: Number.isNaN(longitude) ? null : longitude }),
@@ -301,7 +332,13 @@ router.put('/:id', async (req: AuthedRequest, res) => {
       ...(supervisorIdUpdate !== undefined && { supervisorId: supervisorIdUpdate }),
       ...(assignedStaffIdUpdate !== undefined && { assignedStaffId: assignedStaffIdUpdate }),
     },
-  });
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      return res.status(409).json({ error: `A project with job number "${jobNumber}" already exists` });
+    }
+    throw err;
+  }
   const shouldNotifyStaff =
     assignedStaffIdUpdate !== undefined &&
     p.assignedStaffId != null &&

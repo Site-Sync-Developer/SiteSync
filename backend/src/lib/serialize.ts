@@ -62,6 +62,7 @@ export function project(p: Project) {
   return {
     id: p.id,
     name: p.name,
+    job_number: p.jobNumber ?? undefined,
     company_id: p.companyId,
     address: p.address ?? undefined,
     latitude: p.latitude ?? undefined,

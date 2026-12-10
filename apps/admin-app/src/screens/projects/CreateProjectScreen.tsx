@@ -126,6 +126,7 @@ export function CreateProjectScreen() {
   const queryClient = useQueryClient();
   const { user } = useAuthContext();
   const [name, setName] = useState('');
+  const [jobNumber, setJobNumber] = useState('');
   const [address, setAddress] = useState('');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
@@ -178,6 +179,7 @@ export function CreateProjectScreen() {
   useEffect(() => {
     if (!editingProject) return;
     setName(editingProject.name ?? '');
+    setJobNumber(editingProject.job_number ?? '');
     setAddress(editingProject.address ?? '');
     setLatitude(
       editingProject.latitude != null && !Number.isNaN(editingProject.latitude)
@@ -293,6 +295,7 @@ export function CreateProjectScreen() {
       );
       const payload = {
         name: name.trim(),
+        job_number: jobNumber.trim() || null,
         address: address.trim(),
         latitude: lat != null && !Number.isNaN(lat) ? lat : undefined,
         longitude: lng != null && !Number.isNaN(lng) ? lng : undefined,
@@ -358,6 +361,18 @@ export function CreateProjectScreen() {
         onChangeText={setName}
         placeholder="e.g. Riverside maintenance"
         placeholderTextColor="#897c98"
+      />
+
+      <Text style={styles.label}>Job number</Text>
+      <Text style={styles.hint}>Optional — used to match this project with other systems. Must be unique.</Text>
+      <TextInput
+        style={styles.input}
+        value={jobNumber}
+        onChangeText={setJobNumber}
+        placeholder="e.g. Sp1140"
+        placeholderTextColor="#897c98"
+        autoCapitalize="none"
+        autoCorrect={false}
       />
 
       <Text style={styles.label}>Supervisor</Text>
