@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- SiteSync landing page v3.6 – 11 Dec 2026: SEO upgrade (title/description, keyword pages, richer JSON-LD, robots/sitemap); v3.5: true 3:4 iPad screens; /privacy page; larger nav logo; 26s video preview embedded; whole site "Coming soon"; store badges non-clickable; launch waitlist (Supabase public.sitesync_waitlist) -->
+<!-- SiteSync landing page v3.7 – 11 Dec 2026: Snagging & snag lists module card + /snag-list-app guide; v3.6: SEO upgrade (title/description, keyword pages, richer JSON-LD, robots/sitemap); v3.5: true 3:4 iPad screens; /privacy page; larger nav logo; 26s video preview embedded; whole site "Coming soon"; store badges non-clickable; launch waitlist (Supabase public.sitesync_waitlist) -->
 <html lang="en-GB" class="no-js">
 <head>
 <meta charset="utf-8">
@@ -145,7 +145,7 @@
      "name": "What’s coming soon to SiteSync?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "SiteSync itself is coming soon to the App Store and Google Play. The core apps cover GPS sign in/out, fit-to-work, fire roll call, incidents, timesheets and team chat. New modules in development: digital RAMS sign-off, tickets and licence tracking, a live Works to be carried out list for each job, on-site variations, per-job plant logs with Friday off-hire checks, material lists with Deliver by dates, company fleet with driver responsibility, a nearby fuel stations finder for drivers, and live two-way sync with office portals."
+      "text": "SiteSync itself is coming soon to the App Store and Google Play. The core apps cover GPS sign in/out, fit-to-work, fire roll call, incidents, timesheets and team chat. New modules in development: digital RAMS sign-off, tickets and licence tracking, a live Works to be carried out list for each job, on-site variations, per-job snag lists with photos and sign-off, per-job plant logs with Friday off-hire checks, material lists with Deliver by dates, company fleet with driver responsibility, a nearby fuel stations finder for drivers, and live two-way sync with office portals."
      }
     },
     {
@@ -577,12 +577,12 @@ footer .logo{font-size:1rem}
 .hero .subline{font-size:1.05rem;font-weight:600;color:#fff;max-width:540px;margin:0 0 14px}
 .hero .subline a{color:#ffe08f;text-underline-offset:3px}
 .guides{background:var(--lilac)}
-.guides-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:40px}
+.guides-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:20px;margin-top:40px}
 .guides-grid a{display:block;background:#fff;border-radius:var(--radius);padding:24px;text-decoration:none;color:var(--ink);box-shadow:0 2px 12px rgba(74,2,110,.08);border:1px solid var(--lilac-2);transition:box-shadow .2s,transform .2s}
 .guides-grid a:hover{box-shadow:var(--shadow);transform:translateY(-2px);border-color:var(--brand-2)}
 .guides-grid strong{display:block;font-size:1.05rem;color:var(--brand);margin-bottom:6px}
 .guides-grid span{display:block;color:var(--muted);font-size:.93rem}
-@media (max-width:960px){.guides-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1180px){.guides-grid{grid-template-columns:repeat(2,1fr)}.guides-grid a:last-child{grid-column:1/-1}}
 @media (max-width:720px){.guides-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -614,7 +614,7 @@ footer .logo{font-size:1rem}
    <span class="newtag">Coming soon: works, variations, plant, materials &amp; fleet</span>
    <span class="eyebrow">SiteSync Staff &amp; SiteSync Admin</span>
    <h1>Everyone on site, <span>in sync.</span></h1>
-   <p class="subline">Construction site management app for UK contractors: <a href="/site-attendance-app">GPS site attendance</a>, <a href="/rams-sign-off-app">digital RAMS sign-off</a>, <a href="/construction-timesheet-app">timesheets</a> and <a href="/plant-hire-tracker">plant hire tracking</a>.</p>
+   <p class="subline">Construction site management app for UK contractors: <a href="/site-attendance-app">GPS site attendance</a>, <a href="/rams-sign-off-app">digital RAMS sign-off</a>, <a href="/construction-timesheet-app">timesheets</a>, <a href="/plant-hire-tracker">plant hire tracking</a> and <a href="/snag-list-app">snag lists</a>.</p>
    <p>GPS sign in and out, fit-to-work declarations, fire roll call, incidents, timesheets and team chat for the people on site, with full control for the managers who run it. RAMS sign-off, tickets, works lists, variations, plant, materials and fleet are coming soon.</p>
    <div class="stores"><span class="badge is-disabled" role="img" aria-disabled="true" aria-label="App Store: coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.2zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg><span><small>Coming soon to</small><b>App Store</b></span><em class="badge-soon">Soon</em></span><span class="badge is-disabled" role="img" aria-disabled="true" aria-label="Google Play: coming soon"><svg class="gp" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.2 13.5 12l-9.9 9.8c-.4-.2-.6-.6-.6-1.1V3.3c0-.5.2-.9.6-1.1z" fill="#00d7fe"/><path d="M16.8 8.7 13.5 12 3.6 2.2c.3-.1.7-.1 1 .1z" fill="#00f076"/><path d="M16.8 15.3 4.6 21.7c-.3.2-.7.2-1 .1l9.9-9.8z" fill="#ff3a44"/><path d="M20.4 12c0 .5-.3.9-.7 1.1l-2.9 2.2-3.3-3.3 3.3-3.3 2.9 2.2c.4.2.7.6.7 1.1z" fill="#ffd400"/></svg><span><small>Coming soon to</small><b>Google Play</b></span><em class="badge-soon">Soon</em></span></div>
    <form class="notify" id="notify-form" novalidate aria-labelledby="notify-title">
@@ -635,7 +635,7 @@ footer .logo{font-size:1rem}
    </div>
    <div class="meta">Coming soon · iPhone, iPad &amp; Android · Built for UK contractors</div>
    <div class="chips" aria-label="Core features"><span class="chip-label">Core</span><span>GPS sign in/out</span><span>Fit to work</span><span>Fire roll call</span><span>Incidents</span><span>Timesheets &amp; payroll export</span><span>Team chat</span></div>
-   <div class="chips" aria-label="Job control modules" style="margin-top:8px"><span class="chip-label">Plus</span><span class="soon">RAMS sign-off</span><span class="soon">Tickets &amp; licences</span><span class="soon">Works &amp; variations</span><span class="soon">Plant</span><span class="soon">Materials</span><span class="soon">Fleet &amp; fuel finder</span></div>
+   <div class="chips" aria-label="Job control modules" style="margin-top:8px"><span class="chip-label">Plus</span><span class="soon">RAMS sign-off</span><span class="soon">Tickets &amp; licences</span><span class="soon">Works &amp; variations</span><span class="soon">Plant</span><span class="soon">Materials</span><span class="soon">Fleet &amp; fuel finder</span><span class="soon">Snagging</span></div>
   </div>
   <div class="phones" aria-hidden="true">
    <div class="phone p1"><img src="assets/sitesync_staff_iphone3.jpg" alt=""></div>
@@ -720,7 +720,7 @@ footer .logo{font-size:1rem}
   <div class="center reveal">
    <span class="eyebrow">Job control · Coming soon</span>
    <h2>Coming soon: run the whole job, not just the clock</h2>
-   <p class="lead">Works lists, variations, plant, materials, fleet and costings are coming to SiteSync, alongside sign-in and timesheets, so the site team and the office can work from the same live information on every job.</p>
+   <p class="lead">Works lists, variations, snagging, plant, materials, fleet and costings are coming to SiteSync, alongside sign-in and timesheets, so the site team and the office can work from the same live information on every job.</p>
    <p class="soon-note"><span class="soon-tag" style="margin:0">Coming soon</span><span>These modules are still in development. <a href="#contact">Get in touch</a> to hear when they launch.</span></p>
   </div>
   <div class="modules">
@@ -787,12 +787,36 @@ footer .logo{font-size:1rem}
      <li>Spot overspend early, before it eats into your margin.</li>
     </ul>
    </div>
+   <div class="module wide reveal" id="snagging">
+    <div class="wide-grid">
+     <div>
+      <div class="mod-head"><div class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3"/><path d="M9 11l2 2 4-4"/><path d="M9 17h6"/></svg></div><div><span class="pill soon">Coming soon</span><span class="pill">Staff</span><span class="pill">Admin</span><h3>Snagging &amp; snag lists</h3></div></div>
+      <p>Every job will have its own <strong>snag list</strong>, so defects are logged on site, put right by the right person and signed off before handover.</p>
+      <ul class="ticks">
+       <li>Log snags per job with <strong>before-and-after photos</strong>.</li>
+       <li>Record the <strong>room or plot</strong> location of every snag.</li>
+       <li>Set a <strong>priority</strong> and a <strong>due date</strong>, and assign each snag to a named operative.</li>
+       <li>The office and the site team will see the same snag list for every job.</li>
+      </ul>
+     </div>
+     <div>
+      <p style="margin:0 0 6px;font-weight:700;color:var(--ink)">How a snag is signed off</p>
+      <ol class="flow" aria-label="Snag sign-off steps">
+       <li>Open</li><li class="arr" aria-hidden="true">↓</li>
+       <li class="wait">In Progress</li><li class="arr" aria-hidden="true">↓</li>
+       <li class="ok">Fixed</li><li class="arr" aria-hidden="true">↓</li>
+       <li class="done">Signed-off</li>
+      </ol>
+      <p style="margin:12px 0 0;color:var(--muted)">The assigned operative marks the snag <span class="status prog">In Progress</span>, then <strong>Fixed</strong> with an after photo, and it is <span class="status comp">Signed-off</span> once the fix has been checked. <a href="/snag-list-app">More about the snag list app</a>.</p>
+     </div>
+    </div>
+   </div>
    <div class="module reveal" style="grid-column:1/-1">
     <div class="mod-head"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2"/><path d="M21 4v5h-5M3 20v-5h5"/></svg></div><div><span class="pill soon">Coming soon</span><span class="pill">Staff</span><span class="pill">Admin</span><h3>Real-time live sync &amp; office integration</h3></div></div>
     <p>Site and office will see the same picture at the same moment.</p>
     <ul class="ticks">
      <li>Instant two-way sync between phones, tablets and office portals.</li>
-     <li>Works lists, variations, materials and plant update live.</li>
+     <li>Works lists, variations, snag lists, materials and plant update live.</li>
      <li>Clean timesheet exports for payroll and accounts.</li>
     </ul>
    </div>
@@ -985,14 +1009,15 @@ footer .logo{font-size:1rem}
  <div class="wrap">
   <div class="center reveal">
    <span class="eyebrow">Guides for UK contractors</span>
-   <h2 id="guides-title">One site management app, four jobs done properly</h2>
-   <p class="lead">See how SiteSync handles timesheets, RAMS, site attendance and plant hire for UK construction teams.</p>
+   <h2 id="guides-title">One site management app, five jobs done properly</h2>
+   <p class="lead">See how SiteSync handles timesheets, RAMS, site attendance, plant hire and snagging for UK construction teams.</p>
   </div>
   <div class="guides-grid">
    <a class="reveal" href="/construction-timesheet-app"><strong>Construction timesheet app</strong><span>GPS clock-in and clock-out, verified hours and timesheet export for payroll.</span></a>
    <a class="reveal d1" href="/rams-sign-off-app"><strong>Digital RAMS sign-off app</strong><span>Read and sign RAMS before clock-in, with ticket and licence expiry alerts. Coming soon.</span></a>
    <a class="reveal d2" href="/site-attendance-app"><strong>GPS site attendance app</strong><span>See who is on site across every live job, with fit-to-work checks and team chat.</span></a>
    <a class="reveal d3" href="/plant-hire-tracker"><strong>Plant &amp; hire tracker</strong><span>Per-job plant log with a Friday 09:00 off-hire reminder. Coming soon.</span></a>
+   <a class="reveal" href="/snag-list-app"><strong>Snag list app</strong><span>Per-job snag lists with photos, location, priority and sign-off. Coming soon.</span></a>
   </div>
  </div>
 </section>
@@ -1007,7 +1032,7 @@ footer .logo{font-size:1rem}
    <details class="reveal" open><summary>How much does SiteSync cost?</summary><div class="ans"><p>SiteSync Staff and SiteSync Admin are listed as free to download, with no in-app purchases. Both are coming soon to the App Store and Google Play.</p></div></details>
    <details class="reveal"><summary>Which devices does it work on?</summary><div class="ans"><p>iPhone and iPad with iOS or iPadOS 15.1 or later. The App Store also lists Macs with an Apple M1 chip or later (macOS 12.0+) and Apple Vision (visionOS 1.0+), as an app designed for iPad.</p></div></details>
    <details class="reveal"><summary>Is there an Android version?</summary><div class="ans"><p>Yes. SiteSync is coming soon to Google Play as well as the App Store. <a href="#contact">Get in touch</a> to hear when it launches.</p></div></details>
-   <details class="reveal"><summary>What’s coming soon to SiteSync?</summary><div class="ans"><p>SiteSync itself is coming soon to the App Store and Google Play. The core apps cover GPS sign in/out, fit-to-work, fire roll call, incidents, timesheets and team chat. New modules in development: digital RAMS sign-off, tickets and licence tracking, a live Works to be carried out list for each job, on-site variations, per-job plant logs with Friday off-hire checks, material lists with Deliver by dates, company fleet with driver responsibility, a nearby fuel stations finder for drivers, and live two-way sync with office portals.</p></div></details>
+   <details class="reveal"><summary>What’s coming soon to SiteSync?</summary><div class="ans"><p>SiteSync itself is coming soon to the App Store and Google Play. The core apps cover GPS sign in/out, fit-to-work, fire roll call, incidents, timesheets and team chat. New modules in development: digital RAMS sign-off, tickets and licence tracking, a live Works to be carried out list for each job, on-site variations, per-job snag lists with photos and sign-off, per-job plant logs with Friday off-hire checks, material lists with Deliver by dates, company fleet with driver responsibility, a nearby fuel stations finder for drivers, and live two-way sync with office portals.</p></div></details>
    <details class="reveal"><summary>How will variations be agreed? (coming soon)</summary><div class="ans"><p>Once Variations launches, site staff will log extra work with automatic numbering (VAR-001), photos and the client’s on-screen signature. Each variation will stay Awaiting office agreement until management clicks Agree &amp; Accept (Add to Works), when it is added to that job’s works list automatically and appears live on site.</p></div></details>
    <details class="reveal"><summary>Which tickets and licences will SiteSync track? (coming soon)</summary><div class="ans"><p>Tickets &amp; Licences tracking is coming soon. It will cover common UK cards and qualifications including CSCS, CPCS, NPORS, SMSTS, SSSTS, IPAF, PASMA, Asbestos and First Aid, with automatic alerts 30 days and 7 days before a ticket expires, and when it has expired.</p></div></details>
    <details class="reveal"><summary>How will the Friday off-hire check work? (coming soon)</summary><div class="ans"><p>With the plant log (coming soon), every hired item on a job will have a named Responsible for hire. Every Friday at 09:00 UK time, SiteSync will send an off-hire check alert by push, in-app notification and email to that person and to management, so unused kit can be off-hired before weekend charges.</p></div></details>
@@ -1057,7 +1082,7 @@ footer .logo{font-size:1rem}
 <footer>
  <div class="wrap">
   <a class="logo" href="#top"><img src="assets/sitesync_staff_icon.jpg" alt="">SiteSync</a>
-  <div class="foot-links"><span>© 2026 Staff4Dshire Properties Ltd</span><a href="https://sitesync.uk">sitesync.uk</a><a href="/privacy">Privacy policy</a><a href="/construction-timesheet-app">Timesheet app</a><a href="/rams-sign-off-app">RAMS sign-off app</a><a href="/site-attendance-app">Site attendance app</a><a href="/plant-hire-tracker">Plant hire tracker</a><a href="#contact">Contact</a></div>
+  <div class="foot-links"><span>© 2026 Staff4Dshire Properties Ltd</span><a href="https://sitesync.uk">sitesync.uk</a><a href="/privacy">Privacy policy</a><a href="/construction-timesheet-app">Timesheet app</a><a href="/rams-sign-off-app">RAMS sign-off app</a><a href="/site-attendance-app">Site attendance app</a><a href="/plant-hire-tracker">Plant hire tracker</a><a href="/snag-list-app">Snag list app</a><a href="#contact">Contact</a></div>
  </div>
 </footer>
 
