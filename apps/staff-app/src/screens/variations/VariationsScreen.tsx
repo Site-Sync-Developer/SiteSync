@@ -23,6 +23,7 @@ import {
 } from '@sitesync/shared';
 import type { StaffVariationsStackParamList } from '../../navigation/VariationsStack';
 import { SignaturePreview } from './signatureView';
+import { ProjectWorksPanel } from '../works/ProjectWorksPanel';
 
 type Nav = NativeStackNavigationProp<StaffVariationsStackParamList, 'VariationsList'>;
 
@@ -55,6 +56,8 @@ function money(value?: number): string {
 export function VariationsScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuthContext();
+  const canManageWorks = user?.role === 'admin' || user?.role === 'supervisor' || user?.role === 'superadmin';
+  const canDeleteWorks = user?.role === 'admin' || user?.role === 'superadmin';
   const queryClient = useQueryClient();
   const [jobFilter, setJobFilter] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -134,6 +137,15 @@ export function VariationsScreen() {
           })}
         </ScrollView>
 
+        {jobFilter ? (
+          <ProjectWorksPanel
+            projectId={jobFilter}
+            canManage={canManageWorks}
+            canDelete={canDeleteWorks}
+            canUpdateStatus
+          />
+        ) : null}
+
         {isLoading ? <ActivityIndicator color="#4a026f" style={{ marginTop: 24 }} /> : null}
         {!isLoading && visible.length === 0 ? (
           <Text style={styles.empty}>
@@ -158,6 +170,10 @@ export function VariationsScreen() {
               {money(item.estimated_value)}
               {item.client_signed_at || item.has_client_signature ? ' · Signed' : ''}
             </Text>
+            {item.status === 'submitted' && !item.added_to_works ? (
+              <Text style={styles.awaiting}>Awaiting office agreement</Text>
+            ) : null}
+            {item.added_to_works ? <Text style={styles.onWorks}>On the works list</Text> : null}
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -206,6 +222,10 @@ function VariationDetail({ item }: { item: Variation }) {
       </Text>
       <Text style={styles.meta}>{money(item.estimated_value)}</Text>
       {item.office_notes ? <Text style={styles.body}>Office: {item.office_notes}</Text> : null}
+      {item.status === 'submitted' && !item.added_to_works ? (
+        <Text style={styles.awaiting}>Awaiting office agreement. This is not on the job works list yet.</Text>
+      ) : null}
+      {item.added_to_works ? <Text style={styles.onWorks}>Agreed and added to the works list.</Text> : null}
       <Text style={styles.meta}>
         {item.client_signed_at
           ? `Signed by ${item.client_signer_name || 'client / site manager'} on ${new Date(item.client_signed_at).toLocaleString()}`
@@ -258,6 +278,8 @@ const styles = StyleSheet.create({
   status: { fontSize: 12, fontWeight: '700' },
   title: { color: '#1c1028', fontSize: 16, fontWeight: '700', marginTop: 6 },
   meta: { color: '#707173', fontSize: 12, marginTop: 4 },
+  awaiting: { color: '#8a5a00', fontSize: 12, fontWeight: '800', marginTop: 6 },
+  onWorks: { color: '#0d6b3d', fontSize: 12, fontWeight: '800', marginTop: 6 },
   body: { color: '#333', fontSize: 14, marginTop: 8, lineHeight: 20 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, maxHeight: '86%' },

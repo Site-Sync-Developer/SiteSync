@@ -24,6 +24,8 @@ export interface Variation {
   status: VariationStatus;
   office_notes?: string;
   reviewed_at?: string;
+  added_to_works?: boolean;
+  added_to_works_at?: string;
   created_at: string;
   updated_at: string;
 }

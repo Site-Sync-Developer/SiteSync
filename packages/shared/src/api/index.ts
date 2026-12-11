@@ -14,6 +14,7 @@ export { uploadsService } from './uploadsService';
 export { notificationsService } from './notificationsService';
 export { jobCompletionsService } from './jobCompletionsService';
 export { variationsService } from './variationsService';
+export { projectWorksService } from './projectWorksService';
 export { incidentsService } from './incidentsService';
 export { onboardingService } from './onboardingService';
 export { documentService } from './documentService';

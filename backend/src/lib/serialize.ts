@@ -8,6 +8,7 @@ import type {
   Notification,
   JobCompletion,
   Variation,
+  ProjectWorkItem,
   Incident,
   Document,
   OnboardingRecord,
@@ -197,8 +198,29 @@ export function variation(v: VariationRow, opts?: { includeSignature?: boolean }
     status: v.status,
     office_notes: v.officeNotes ?? undefined,
     reviewed_at: v.reviewedAt?.toISOString(),
+    added_to_works_at: v.addedToWorksAt?.toISOString(),
+    added_to_works: Boolean(v.addedToWorksAt),
     created_at: v.createdAt.toISOString(),
     updated_at: v.updatedAt.toISOString(),
+  };
+}
+
+export function projectWorkItem(item: ProjectWorkItem) {
+  return {
+    id: item.id,
+    company_id: item.companyId,
+    project_id: item.projectId,
+    variation_id: item.variationId ?? undefined,
+    variation_number: item.variationNumber ?? undefined,
+    title: item.title,
+    description: item.description ?? undefined,
+    status: item.status,
+    sort_order: item.sortOrder,
+    added_by_user_id: item.addedByUserId ?? undefined,
+    completed_by_user_id: item.completedByUserId ?? undefined,
+    completed_at: item.completedAt?.toISOString(),
+    created_at: item.createdAt.toISOString(),
+    updated_at: item.updatedAt.toISOString(),
   };
 }
 

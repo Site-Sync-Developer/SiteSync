@@ -162,23 +162,29 @@ export async function notifySubmitterOfVariationUpdate(
     userId: string;
     variationId: string;
     variationNumber: string;
+    projectId: string;
     jobName: string;
     status: string;
     officeNotes: string | null;
+    addedToWorks?: boolean;
   }
 ): Promise<void> {
   const note = params.officeNotes?.trim();
-  const body = note
-    ? `${params.jobName} is now ${params.status}. Office note: ${note.slice(0, 180)}`
-    : `${params.jobName} is now ${params.status}.`;
-  const type =
-    params.status === 'rejected' ? 'warning' : params.status === 'invoiced' ? 'success' : 'info';
+  const added = Boolean(params.addedToWorks);
+  const body = added
+    ? `The office has agreed ${params.variationNumber} and added it to the works list on ${params.jobName}.`
+    : note
+      ? `${params.jobName} is now ${params.status}. Office note: ${note.slice(0, 180)}`
+      : `${params.jobName} is now ${params.status}.`;
+  const type = params.status === 'rejected' ? 'warning' : added || params.status === 'invoiced' ? 'success' : 'info';
   await createNotification(prisma, io, {
     userId: params.userId,
-    title: `Variation ${params.variationNumber} updated`,
+    title: added ? `Variation ${params.variationNumber} agreed` : `Variation ${params.variationNumber} updated`,
     body,
     type,
-    actionRoute: 'Variations',
-    actionParams: { variationId: params.variationId },
+    actionRoute: added ? 'ProjectWorks' : 'Variations',
+    actionParams: added
+      ? { projectId: params.projectId, projectName: params.jobName }
+      : { variationId: params.variationId },
   });
 }

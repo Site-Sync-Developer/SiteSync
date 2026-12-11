@@ -12,6 +12,7 @@ import { JobCompletionsScreen } from '../screens/jobCompletions/JobCompletionsSc
 import { JobCompletionSubmitScreen } from '../screens/jobCompletions/JobCompletionSubmitScreen';
 import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
 import { TimesheetExportScreen } from '../screens/exports/TimesheetExportScreen';
+import { ProjectWorksScreen } from '../screens/works/ProjectWorksScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
 export type StaffDashboardStackParamList = {
@@ -27,6 +28,7 @@ export type StaffDashboardStackParamList = {
   JobCompletionSubmit: { projectId: string; projectName: string };
   Incidents: undefined;
   TimesheetExport: undefined;
+  ProjectWorks: { projectId: string; projectName?: string };
 };
 
 const Stack = createNativeStackNavigator<StaffDashboardStackParamList>();
@@ -57,6 +59,7 @@ export function DashboardStack() {
       <Stack.Screen name="JobCompletionSubmit" component={JobCompletionSubmitScreen} options={{ title: 'Submit job completion' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incidents' }} />
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />
+      <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />
     </Stack.Navigator>
   );
 }

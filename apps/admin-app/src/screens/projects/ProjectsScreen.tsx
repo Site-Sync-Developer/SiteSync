@@ -3,8 +3,9 @@ import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, Platform, Te
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { projectsService } from '@sitesync/shared';
+import { projectsService, useAuthContext } from '@sitesync/shared';
 import type { Project } from '@sitesync/shared';
+import { ProjectWorksPanel } from '../works/ProjectWorksPanel';
 import { Ionicons } from '@expo/vector-icons';
 import type { ProjectsStackParamList } from '../../navigation/ProjectsStack';
 
@@ -15,11 +16,15 @@ function ProjectItem({
   onEdit,
   onDelete,
   onArchive,
+  canManageWorks,
+  canDeleteWorks,
 }: {
   item: Project;
   onEdit: (item: Project) => void;
   onDelete: (item: Project) => void;
   onArchive: (item: Project) => void;
+  canManageWorks: boolean;
+  canDeleteWorks: boolean;
 }) {
   return (
     <View style={styles.item}>
@@ -41,6 +46,7 @@ function ProjectItem({
       <Text style={styles.meta}>
         {item.completed ? 'Completed' : 'In progress'} · {item.archived ? 'Archived' : 'Active'}
       </Text>
+      <ProjectWorksPanel projectId={item.id} canManage={canManageWorks} canDelete={canDeleteWorks} canUpdateStatus />
       <View style={styles.row}>
         {item.completed ? (
           <TouchableOpacity style={styles.actionBtn} onPress={() => onArchive(item)}>
@@ -54,7 +60,10 @@ function ProjectItem({
 
 export function ProjectsScreen() {
   const navigation = useNavigation<Nav>();
+  const { user } = useAuthContext();
   const queryClient = useQueryClient();
+  const canManageWorks = user?.role === 'admin' || user?.role === 'supervisor' || user?.role === 'superadmin';
+  const canDeleteWorks = user?.role === 'admin' || user?.role === 'superadmin';
   const [search, setSearch] = useState('');
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ['projects'],
@@ -132,7 +141,14 @@ export function ProjectsScreen() {
         data={filteredProjects}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} />
+          <ProjectItem
+            item={item}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onArchive={onArchive}
+            canManageWorks={canManageWorks}
+            canDeleteWorks={canDeleteWorks}
+          />
         )}
       />
     </View>

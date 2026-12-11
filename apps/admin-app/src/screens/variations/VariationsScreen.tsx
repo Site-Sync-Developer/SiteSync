@@ -22,6 +22,7 @@ import {
   type VariationStatus,
 } from '@sitesync/shared';
 import { SignaturePreview } from './signatureView';
+import { ProjectWorksPanel } from '../works/ProjectWorksPanel';
 
 const STATUSES: Array<VariationStatus | 'all'> = ['all', 'submitted', 'approved', 'priced', 'invoiced', 'rejected'];
 
@@ -33,12 +34,15 @@ const STATUS_LABEL: Record<VariationStatus, string> = {
   rejected: 'Rejected',
 };
 
-const REVIEW_ACTIONS: Array<{ status: VariationStatus; label: string }> = [
-  { status: 'approved', label: 'Approve' },
-  { status: 'priced', label: 'Mark priced' },
-  { status: 'invoiced', label: 'Mark invoiced' },
-  { status: 'rejected', label: 'Reject' },
-];
+function reviewActions(item: Variation): Array<{ status: VariationStatus; label: string }> {
+  const onWorks = Boolean(item.added_to_works);
+  return [
+    { status: 'approved', label: onWorks ? 'Approved' : 'Agree & Accept (Add to Works)' },
+    { status: 'priced', label: onWorks ? 'Mark priced' : 'Mark priced and add to works' },
+    { status: 'invoiced', label: onWorks ? 'Mark invoiced' : 'Mark invoiced and add to works' },
+    { status: 'rejected', label: 'Reject' },
+  ];
+}
 
 function errorText(err: unknown, fallback: string): string {
   if (typeof err === 'object' && err && 'response' in err) {
@@ -193,6 +197,15 @@ export function VariationsScreen() {
           })}
         </ScrollView>
 
+        {jobFilter ? (
+          <ProjectWorksPanel
+            projectId={jobFilter}
+            canManage={canReview}
+            canDelete={canDeleteAny}
+            canUpdateStatus={canReview}
+          />
+        ) : null}
+
         {isLoading ? <ActivityIndicator color="#4a026f" style={{ marginTop: 24 }} /> : null}
         {!isLoading && visible.length === 0 ? (
           <Text style={styles.empty}>No variations match this filter.</Text>
@@ -210,6 +223,10 @@ export function VariationsScreen() {
               {money(item.estimated_value)}
               {item.client_signed_at || item.has_client_signature ? ' · Signed' : ' · Not signed'}
             </Text>
+            {item.status === 'submitted' && !item.added_to_works ? (
+              <Text style={styles.awaiting}>Awaiting office agreement</Text>
+            ) : null}
+            {item.added_to_works ? <Text style={styles.onWorks}>On the works list</Text> : null}
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -223,6 +240,14 @@ export function VariationsScreen() {
                   {selected.variation_number} · {STATUS_LABEL[selected.status]}
                 </Text>
                 <Text style={styles.title}>{selected.title}</Text>
+                {selected.status === 'submitted' && !selected.added_to_works ? (
+                  <Text style={styles.awaiting}>
+                    Awaiting office agreement. Agree and accept to add this to the job works list.
+                  </Text>
+                ) : null}
+                {selected.added_to_works ? (
+                  <Text style={styles.onWorks}>Agreed and on the works list.</Text>
+                ) : null}
                 <Text style={styles.body}>{selected.description}</Text>
                 <Text style={styles.meta}>{jobLabel(selected.project_name ?? 'Job', selected.job_number)}</Text>
                 <Text style={styles.meta}>Instructed by {selected.instructed_by || 'not recorded'}</Text>
@@ -280,7 +305,7 @@ export function VariationsScreen() {
                       <Text style={styles.saveText}>Save value and notes</Text>
                     </TouchableOpacity>
                     <View style={styles.actions}>
-                      {REVIEW_ACTIONS.map((action) => (
+                      {reviewActions(selected).map((action) => (
                         <TouchableOpacity
                           key={action.status}
                           style={[
@@ -364,6 +389,8 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', justifyContent: 'space-between' },
   number: { color: '#4a026f', fontWeight: '800' },
   status: { fontSize: 12, fontWeight: '700' },
+  awaiting: { color: '#8a5a00', fontSize: 12, fontWeight: '800', marginTop: 6 },
+  onWorks: { color: '#0d6b3d', fontSize: 12, fontWeight: '800', marginTop: 6 },
   title: { color: '#1c1028', fontSize: 16, fontWeight: '700', marginTop: 6 },
   meta: { color: '#707173', fontSize: 12, marginTop: 4 },
   body: { color: '#333', fontSize: 14, marginTop: 8, lineHeight: 20 },

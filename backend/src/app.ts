@@ -7,6 +7,7 @@ import authRoutes from './routes/auth';
 import usersRoutes from './routes/users';
 import companiesRoutes from './routes/companies';
 import projectsRoutes from './routes/projects';
+import projectWorksRoutes from './routes/projectWorks';
 import timesheetsRoutes from './routes/timesheets';
 import chatRoutes from './routes/chat';
 import notificationsRoutes from './routes/notifications';
@@ -52,6 +53,7 @@ export function createApp() {
   app.use('/api/company-invitations', companyInvitationsRoutes);
   app.use('/api/users', usersRoutes);
   app.use('/api/companies', companiesRoutes);
+  app.use('/api/projects', projectWorksRoutes);
   app.use('/api/projects', projectsRoutes);
   app.use('/api/timesheets', timesheetsRoutes);
   app.use('/api/chat', chatRoutes);

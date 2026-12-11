@@ -11,6 +11,7 @@ import {
   notifyOfficeOfVariation,
   notifySubmitterOfVariationUpdate,
 } from '../lib/variationNotify';
+import { acceptVariationOntoWorks, projectStaffIds, statusAddsToWorks } from '../lib/acceptVariationOntoWorks';
 
 const router = Router();
 router.use(authMiddleware);
@@ -341,35 +342,69 @@ router.put('/:id/status', async (req: AuthedRequest, res) => {
     return res.status(400).json({ error: 'status, estimated_value, or office_notes required' });
   }
 
-  const updated = await prisma.variation.update({
-    where: { id: existing.id },
-    data: {
-      status: statusRaw && isStatus(statusRaw) ? statusRaw : undefined,
-      estimatedValue: estimate.present ? estimate.value : undefined,
-      officeNotes: notesPresent ? notes.value : undefined,
-      reviewedByUserId: req.userId!,
-      reviewedAt: new Date(),
-    },
-    include: variationInclude,
+  const nextStatus = statusRaw && isStatus(statusRaw) ? statusRaw : existing.status;
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.variation.update({
+      where: { id: existing.id },
+      data: {
+        status: statusRaw && isStatus(statusRaw) ? statusRaw : undefined,
+        estimatedValue: estimate.present ? estimate.value : undefined,
+        officeNotes: notesPresent ? notes.value : undefined,
+        reviewedByUserId: req.userId!,
+        reviewedAt: new Date(),
+      },
+      include: variationInclude,
+    });
+    if (statusAddsToWorks(nextStatus)) {
+      await acceptVariationOntoWorks(tx, row, req.userId!);
+    }
+    return tx.variation.findUniqueOrThrow({
+      where: { id: row.id },
+      include: variationInclude,
+    });
   });
+  const addedToWorks = Boolean(updated.addedToWorksAt) && !existing.addedToWorksAt;
 
   const payload = S.variation(updated, { includeSignature: true });
   emitVariation(req, 'variation:updated', updated.companyId, payload);
-  dispatchPortalWebhook('variation.updated', updated.companyId, payload);
-
-  if (updated.submittedByUserId !== req.userId) {
+  if (addedToWorks) {
     const io = req.app.get('io') as IoServer | undefined;
-    void notifySubmitterOfVariationUpdate(io, {
-      userId: updated.submittedByUserId,
-      variationId: updated.id,
-      variationNumber: updated.variationNumber,
-      jobName: updated.project?.name ?? 'Job',
-      status: updated.status,
-      officeNotes: updated.officeNotes,
-    }).catch((err: unknown) => {
-      console.error('[variations] submitter notify failed', err);
+    io?.to(`company:${updated.companyId}`).emit('project_works:updated', {
+      companyId: updated.companyId,
+      projectId: updated.projectId,
     });
   }
+  dispatchPortalWebhook('variation.updated', updated.companyId, {
+    ...payload,
+    addedToWorks: Boolean(updated.addedToWorksAt),
+  });
+
+  const io = req.app.get('io') as IoServer | undefined;
+  const jobName = updated.project?.name ?? 'Job';
+  const notifyIds = new Set<string>();
+  if (addedToWorks) {
+    notifyIds.add(updated.submittedByUserId);
+    for (const id of await projectStaffIds(prisma, updated.projectId)) notifyIds.add(id);
+  } else if (updated.submittedByUserId !== req.userId) {
+    notifyIds.add(updated.submittedByUserId);
+  }
+  notifyIds.delete(req.userId!);
+  void Promise.all(
+    Array.from(notifyIds).map((userId) =>
+      notifySubmitterOfVariationUpdate(io, {
+        userId,
+        variationId: updated.id,
+        variationNumber: updated.variationNumber,
+        projectId: updated.projectId,
+        jobName,
+        status: updated.status,
+        officeNotes: updated.officeNotes,
+        addedToWorks,
+      })
+    )
+  ).catch((err: unknown) => {
+    console.error('[variations] submitter notify failed', err);
+  });
 
   res.json(payload);
 });

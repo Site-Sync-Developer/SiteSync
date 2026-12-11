@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import { ProjectWorksPanel } from '../works/ProjectWorksPanel';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'Jobs'>;
 
@@ -15,6 +16,8 @@ export function JobCompletionsScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuthContext();
   const isSupervisor = user?.role === 'supervisor';
+  const canManageWorks = user?.role === 'admin' || user?.role === 'supervisor' || user?.role === 'superadmin';
+  const canDeleteWorks = user?.role === 'admin' || user?.role === 'superadmin';
   const queryClient = useQueryClient();
   const [selectedCompletion, setSelectedCompletion] = React.useState<JobCompletion | null>(null);
 
@@ -112,6 +115,12 @@ export function JobCompletionsScreen() {
             >
               <Text style={styles.variationBtnText}>Log variation</Text>
             </TouchableOpacity>
+            <ProjectWorksPanel
+              projectId={p.id}
+              canManage={canManageWorks}
+              canDelete={canDeleteWorks}
+              canUpdateStatus
+            />
             {p.completed ? (
               <TouchableOpacity
                 style={[styles.approveBtn, archiveMutation.isPending && styles.buttonDisabled]}
