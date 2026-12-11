@@ -356,8 +356,11 @@ td .no{color:#a59bad}
 .shots figure{margin:0}
 .shots img{border-radius:22px;border:6px solid #2d2236;background:#2d2236}
 .shots figcaption{font-size:.86rem;color:#b9aac6;text-align:center;margin-top:10px}
-.shots.ipad{grid-template-columns:repeat(2,1fr);max-width:820px}
-.shots.ipad img{border-radius:18px}
+.shots img{width:100%;height:auto}
+.shots.ipad{grid-template-columns:repeat(2,minmax(0,250px));justify-content:start;gap:32px}
+.shots.ipad figure{display:flex;flex-direction:column;align-items:center}
+.shots.ipad .bezel{display:block;width:100%;padding:10px;border-radius:32px;background:#120d16;box-shadow:0 0 0 1px #3a2e44,0 18px 40px rgba(0,0,0,.45)}
+.shots.ipad img{width:100%;height:auto;object-fit:contain;border:0;border-radius:22px;background:#120d16}
 /* download */
 .dl{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px}
 .dl .card{display:flex;gap:22px;align-items:center}
@@ -485,7 +488,9 @@ footer .logo{font-size:1rem}
  .phone img{border-radius:22px}
  .phone.p1{left:0;top:50px}.phone.p2{right:0}
  .shots{grid-template-columns:repeat(5,72%)}
- .shots.ipad{grid-template-columns:repeat(2,88%)}
+ .shots.ipad{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:16px}
+ .shots.ipad .bezel{padding:7px;border-radius:26px}
+ .shots.ipad img{border-radius:19px}
  .timeline::before{left:21px}
  .timeline li{padding-left:64px}
  .dot{width:44px;height:44px}
@@ -611,7 +616,6 @@ footer .logo{font-size:1rem}
   <h2 id="vid-title">See SiteSync in Action</h2>
   <p class="lead">Staff sign-in, digital RAMS, variations, plant and materials, in under half a minute.</p>
   <div class="vid-frame"><video id="sitesync-video" controls playsinline preload="metadata" poster="assets/video-poster.jpg" aria-label="SiteSync 26-second product preview"><source src="assets/sitesync-preview.mp4" type="video/mp4">Your browser does not support HTML5 video. <a href="assets/sitesync-preview.mp4">Download the 26-second preview</a>.</video></div>
-  <p class="vid-cap">26-second walkthrough — sound on</p>
  </div>
 </section>
 
@@ -880,7 +884,6 @@ footer .logo{font-size:1rem}
     </ul>
    </div>
   </div>
-  <p class="note reveal">Apple has not verified these declarations. Privacy practices may vary depending on the features you use. Read the full <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">SiteSync privacy policy</a>. Both apps are rated 4+ and include messaging and chat.</p>
  </div>
 </section>
 
@@ -909,8 +912,8 @@ footer .logo{font-size:1rem}
   </div>
   <h3 class="row-title">On iPad</h3>
   <div class="shots ipad reveal">
-   <figure><img loading="lazy" src="assets/sitesync_staff_ipad3.jpg" alt="SiteSync Staff on iPad showing Incidents and Export timesheets tiles"><figcaption>Staff: Incidents &amp; export timesheets (PDF / CSV)</figcaption></figure>
-   <figure><img loading="lazy" src="assets/sitesync_admin_ipad2.jpg" alt="SiteSync Admin dashboard on iPad"><figcaption>Admin: dashboard</figcaption></figure>
+   <figure><span class="bezel"><img loading="lazy" width="555" height="1200" src="assets/sitesync_staff_ipad3.jpg" alt="SiteSync Staff on iPad showing Incidents and Export timesheets tiles"></span><figcaption>Staff: Incidents &amp; export timesheets (PDF / CSV)</figcaption></figure>
+   <figure><span class="bezel"><img loading="lazy" width="555" height="1200" src="assets/sitesync_admin_ipad2.jpg" alt="SiteSync Admin dashboard on iPad"></span><figcaption>Admin: dashboard</figcaption></figure>
   </div>
  </div>
 </section>
