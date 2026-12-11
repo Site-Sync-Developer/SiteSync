@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- SiteSync landing page v3.2 – 11 Dec 2026: whole site "Coming soon"; store badges non-clickable -->
+<!-- SiteSync landing page v3.3 – 11 Dec 2026: whole site "Coming soon"; store badges non-clickable; launch waitlist (Supabase public.sitesync_waitlist) -->
 <html lang="en-GB" class="no-js">
 <head>
 <meta charset="utf-8">
@@ -502,6 +502,35 @@ footer .logo{font-size:1rem}
  tbody td:last-child{border-bottom:0}
  footer .wrap{flex-direction:column;align-items:flex-start}
 }
+
+/* ===== v3.3 launch waitlist ===== */
+.notify{display:block;margin:22px 0 6px;max-width:560px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-radius:18px;padding:16px 16px 12px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.notify-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem;color:#fff;margin:0 0 10px}
+.notify-title::before{content:"";width:9px;height:9px;border-radius:50%;background:#f6c453;box-shadow:0 0 0 4px rgba(246,196,83,.25);flex:none}
+.notify-row{display:flex;gap:10px}
+.notify-row input[type=email]{flex:1;min-width:0;border:0;border-radius:12px;padding:14px 16px;font-size:1rem}
+.notify-row input[type=email]:focus{box-shadow:0 0 0 3px rgba(246,196,83,.55)}
+.btn-gold{background:linear-gradient(135deg,#f6c453 0%,#ffe08f 100%);color:#2a0140;font-weight:800;white-space:nowrap}
+.btn-gold:hover{box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.btn[aria-busy=true]{opacity:.75;cursor:progress}
+.btn[aria-busy=true]::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.notify-fine{font-size:.8rem;color:#cdb7dc;margin:8px 2px 0}
+.notify-fine a{color:#eadcf3}
+.notify .form-status{margin-top:8px;font-weight:600}
+.notify .form-status.ok{color:#b8f5c9}
+.notify .form-status.warn{color:#ffd1cc}
+.notify .form-status.info{color:#ffe08f}
+.form-status.info{color:#7a4b00}
+.form-status a{font-weight:600}
+.hero .notify p{max-width:none}
+.hero .notify .notify-title{font-size:1.08rem;color:#fff}
+.hero .notify .notify-fine{font-size:.8rem;color:#cdb7dc;margin:8px 2px 0}
+.hero .notify .form-status{font-size:.95rem;min-height:0}
+.notify .form-status:empty{display:none}
+.hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.mailto-fallback{font-size:.85rem;color:var(--muted);margin:0}
+@media (max-width:520px){.notify-row{flex-direction:column}.notify-row .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -534,6 +563,17 @@ footer .logo{font-size:1rem}
    <h1>Everyone on site, <span>in sync.</span></h1>
    <p>GPS sign in and out, fit-to-work declarations, fire roll call, incidents, timesheets and team chat for the people on site, with full control for the managers who run it. RAMS sign-off, tickets, works lists, variations, plant, materials and fleet are coming soon.</p>
    <div class="stores"><span class="badge is-disabled" role="img" aria-disabled="true" aria-label="App Store: coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.2zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg><span><small>Coming soon to</small><b>App Store</b></span><em class="badge-soon">Soon</em></span><span class="badge is-disabled" role="img" aria-disabled="true" aria-label="Google Play: coming soon"><svg class="gp" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.2 13.5 12l-9.9 9.8c-.4-.2-.6-.6-.6-1.1V3.3c0-.5.2-.9.6-1.1z" fill="#00d7fe"/><path d="M16.8 8.7 13.5 12 3.6 2.2c.3-.1.7-.1 1 .1z" fill="#00f076"/><path d="M16.8 15.3 4.6 21.7c-.3.2-.7.2-1 .1l9.9-9.8z" fill="#ff3a44"/><path d="M20.4 12c0 .5-.3.9-.7 1.1l-2.9 2.2-3.3-3.3 3.3-3.3 2.9 2.2c.4.2.7.6.7 1.1z" fill="#ffd400"/></svg><span><small>Coming soon to</small><b>Google Play</b></span><em class="badge-soon">Soon</em></span></div>
+   <form class="notify" id="notify-form" novalidate aria-labelledby="notify-title">
+    <p class="notify-title" id="notify-title">Get notified when SiteSync launches</p>
+    <div class="notify-row">
+     <label for="n-email" class="hp" style="position:absolute">Email address</label>
+     <input id="n-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Your work email" required maxlength="254">
+     <div class="hp" aria-hidden="true"><label for="n-website">Leave this empty</label><input id="n-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+     <button class="btn btn-gold" type="submit">Notify me</button>
+    </div>
+    <p class="form-status" id="notify-status" role="status" aria-live="polite"></p>
+    <p class="notify-fine">One email when we launch. No spam. See our <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">privacy policy</a>.</p>
+   </form>
    <div class="cta">
     <a class="btn btn-light" href="#contact">Request a demo</a>
     <a class="btn btn-ghost" href="#contact">Register your interest</a>
@@ -895,7 +935,7 @@ footer .logo{font-size:1rem}
 <section class="contact" id="contact">
  <div class="wrap">
   <div class="reveal">
-   <span class="eyebrow">Request a demo</span>
+   <span class="eyebrow">Register your interest</span>
    <h2>Get in touch</h2>
    <p class="lead">Want to see SiteSync working for your team, hear when works lists, variations, plant and materials launch, get invitation codes for your company or ask about the Android version? Send us a message.</p>
    <ul>
@@ -905,19 +945,21 @@ footer .logo{font-size:1rem}
     <li>Android availability</li>
    </ul>
   </div>
-  <!-- Enquiries go to CONTACT_EMAIL in the script at the bottom of this file.
-       Until then, the form does not send anything; it shows a notice instead. -->
+  <!-- Submissions are saved to the SiteSync launch waitlist (Supabase public.sitesync_waitlist).
+       Phone, topic and message are not stored; after saving, the visitor gets a link to email them to CONTACT_EMAIL. -->
   <form id="contact-form" class="card reveal d1" novalidate>
    <div><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required></div>
    <div><label for="f-company">Company</label><input id="f-company" name="company" autocomplete="organization"></div>
+   <div class="hp" aria-hidden="true"><label for="f-website">Leave this empty</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
    <div><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
    <div><label for="f-phone">Phone (optional)</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
    <div class="full"><label for="f-topic">I’m interested in</label>
     <select id="f-topic" name="topic"><option>A demo of SiteSync</option><option>Setting up my company</option><option>Works lists &amp; variations</option><option>Plant, materials &amp; fleet</option><option>Tickets &amp; compliance</option><option>The Android version</option><option>Something else</option></select></div>
    <div class="full"><label for="f-msg">Message</label><textarea id="f-msg" name="message" placeholder="Tell us about your team and sites"></textarea></div>
-   <div class="full"><button class="btn btn-brand" type="submit">Send enquiry</button></div>
-   <p class="hint full">This opens your email app with your message ready to send. See our <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">privacy policy</a>.</p>
+   <div class="full"><button class="btn btn-brand" type="submit">Register my interest</button></div>
+   <p class="hint full">We’ll add you to the SiteSync launch list and email you when it’s ready. See our <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">privacy policy</a>.</p>
    <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+   <p class="mailto-fallback full">Prefer email? Write to us at <a id="mailto-fallback" href="mailto:tom@staff4dshiregroup.com?subject=SiteSync%20enquiry">tom@staff4dshiregroup.com</a>.</p>
   </form>
  </div>
 </section>
@@ -943,16 +985,75 @@ const CONTACT_EMAIL = 'tom@staff4dshiregroup.com';
     const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{rootMargin:'0px 0px -8% 0px',threshold:.08});
     els.forEach(e=>io.observe(e));
   }
-  // Contact form → mailto
+  // ===== Launch waitlist → Supabase public.sitesync_waitlist (insert-only for the public via RLS) =====
+  const WAITLIST_URL='https://etodzrddpeoiuooxiaoh.supabase.co/rest/v1/sitesync_waitlist';
+  const WAITLIST_KEY='sb_publishable_g-iKEda7EgrXwoK8CES6bA_5rJNJNTL'; // public publishable key: insert-only, no read access
+  const EMAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const mailLink=(label,subject,body)=>`<a href="mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject||'SiteSync launch list')}${body?'&body='+encodeURIComponent(body):''}">${esc(label||CONTACT_EMAIL)}</a>`;
+  function setStatus(el,cls,html){el.className='form-status '+cls;el.innerHTML=html;}
+  function busy(btn,on,label){btn.disabled=on;btn.setAttribute('aria-busy',on?'true':'false');if(on){btn.dataset.label=btn.textContent;btn.textContent=label||'Sending…';}else if(btn.dataset.label){btn.textContent=btn.dataset.label;}}
+  async function joinWaitlist(rec){
+    const body={email:rec.email,source:rec.source||'sitesync.uk'};
+    if(rec.name)body.name=rec.name.slice(0,120);
+    if(rec.company)body.company=rec.company.slice(0,160);
+    let r;
+    try{
+      r=await fetch(WAITLIST_URL,{method:'POST',headers:{'apikey':WAITLIST_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(body)});
+    }catch(e){return 'network';}
+    if(r.status===201||r.status===204)return 'ok';
+    let j={};try{j=await r.json();}catch(e){}
+    if(r.status===409||j.code==='23505')return 'duplicate';
+    if(j.code==='42501'||j.code==='23514')return 'invalid';
+    return 'error';
+  }
+  const MSG={
+    ok:'You’re on the list! We’ll email you as soon as SiteSync launches.',
+    duplicate:'You’re already on the list — we’ll let you know as soon as we launch.'
+  };
+  function errorHtml(kind){
+    if(kind==='invalid')return 'That email address doesn’t look right. Please check it and try again.';
+    return `Sorry, we couldn’t add you just now. Please try again, or email us directly at ${mailLink(CONTACT_EMAIL,'Add me to the SiteSync launch list')}.`;
+  }
+
+  // Hero "Notify me" bar
+  const nf=document.getElementById('notify-form');
+  if(nf){
+    const ns=document.getElementById('notify-status'),nb=nf.querySelector('button[type=submit]'),ne=document.getElementById('n-email');
+    nf.addEventListener('submit',async ev=>{
+      ev.preventDefault();
+      if(nb.disabled)return;
+      if(document.getElementById('n-website').value){setStatus(ns,'ok',MSG.ok);nf.reset();return;} // honeypot: pretend success
+      const email=ne.value.trim();
+      if(!EMAIL_RE.test(email)||email.length>254){setStatus(ns,'warn','Please enter a valid email address.');ne.focus();return;}
+      busy(nb,true,'Adding…');setStatus(ns,'',''); 
+      const res=await joinWaitlist({email,source:'sitesync.uk hero'});
+      busy(nb,false);
+      if(res==='ok'){setStatus(ns,'ok',MSG.ok);nf.reset();}
+      else if(res==='duplicate'){setStatus(ns,'info',MSG.duplicate);nf.reset();}
+      else{setStatus(ns,'warn',errorHtml(res));}
+    });
+  }
+
+  // Register your interest / Request a demo form
   const f=document.getElementById('contact-form'),st=document.getElementById('form-status');
-  f.addEventListener('submit',ev=>{
+  f.addEventListener('submit',async ev=>{
     ev.preventDefault();
+    const b=f.querySelector('button[type=submit]');
+    if(b.disabled)return;
     const d=Object.fromEntries(new FormData(f));
-    if(!d.name.trim()||!/^\S+@\S+\.\S+$/.test(d.email)){st.className='form-status warn';st.textContent='Please add your name and a valid email address.';return;}
-    if(!CONTACT_EMAIL||CONTACT_EMAIL.indexOf('TODO')===0){st.className='form-status warn';st.textContent='Enquiries aren’t switched on yet. Please contact us via sitesync.uk for now.';return;}
-    const body=`Name: ${d.name}\nCompany: ${d.company}\nEmail: ${d.email}\nPhone: ${d.phone}\nInterested in: ${d.topic}\n\n${d.message}`;
-    location.href=`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('SiteSync enquiry: '+d.topic)}&body=${encodeURIComponent(body)}`;
-    st.className='form-status ok';st.textContent='Your email app should now open with your message ready to send.';
+    const email=(d.email||'').trim(),name=(d.name||'').trim(),company=(d.company||'').trim();
+    if(d.website){setStatus(st,'ok',MSG.ok);f.reset();return;} // honeypot
+    if(!name||!EMAIL_RE.test(email)){setStatus(st,'warn','Please add your name and a valid email address.');return;}
+    const mailBody=`Name: ${name}\nCompany: ${company}\nEmail: ${email}\nPhone: ${d.phone||''}\nInterested in: ${d.topic}\n\n${d.message||''}`;
+    const extra=((d.message||'').trim()||(d.phone||'').trim())?` <br>Want us to see your message and phone number too? ${mailLink('Email them to us',`SiteSync enquiry: ${d.topic}`,mailBody)}.`:'';
+    busy(b,true,'Registering…');setStatus(st,'','');
+    const res=await joinWaitlist({email,name,company,source:'sitesync.uk contact'});
+    busy(b,false);
+    if(res==='ok'){setStatus(st,'ok',esc(MSG.ok)+extra);f.reset();}
+    else if(res==='duplicate'){setStatus(st,'info',esc(MSG.duplicate)+extra);f.reset();}
+    else if(res==='invalid'){setStatus(st,'warn',errorHtml(res));}
+    else{setStatus(st,'warn',`Sorry, we couldn’t save your details just now. Please try again, or ${mailLink('email us directly',`SiteSync enquiry: ${d.topic}`,mailBody)} at ${esc(CONTACT_EMAIL)}.`);}
   });
 })();
 </script>
