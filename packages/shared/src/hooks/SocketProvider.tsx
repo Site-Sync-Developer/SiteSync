@@ -44,6 +44,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ['rams'] });
       void queryClient.invalidateQueries({ queryKey: ['tickets'] });
     };
+    const refreshSnags = () => void queryClient.invalidateQueries({ queryKey: ['snags'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
@@ -53,6 +54,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       refreshVariations();
       refreshWorks();
       refreshCompliance();
+      refreshSnags();
     };
     const joinCompany = () => {
       const id = companyIdRef.current;
@@ -77,6 +79,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socket.on('project_works:updated', refreshWorks);
       socket.on('rams:updated', refreshCompliance);
       socket.on('ticket:updated', refreshCompliance);
+      socket.on('snag:created', refreshSnags);
+      socket.on('snag:updated', refreshSnags);
+      socket.on('snag:fixed', refreshSnags);
+      socket.on('snag:signed_off', refreshSnags);
+      socket.on('snag:reopened', refreshSnags);
       socket.on('connect', refreshAll);
       socket.on('connect', joinCompany);
       joinCompany();
@@ -99,6 +106,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket.off('project_works:updated', refreshWorks);
         socket.off('rams:updated', refreshCompliance);
         socket.off('ticket:updated', refreshCompliance);
+        socket.off('snag:created', refreshSnags);
+        socket.off('snag:updated', refreshSnags);
+        socket.off('snag:fixed', refreshSnags);
+        socket.off('snag:signed_off', refreshSnags);
+        socket.off('snag:reopened', refreshSnags);
         socket.off('connect', refreshAll);
         socket.off('connect', joinCompany);
         sub.remove();

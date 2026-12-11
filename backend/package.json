@@ -6,7 +6,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "test": "tsx --test src/lib/portalWebhook.test.ts",
+    "test": "tsx --test src/lib/portalWebhook.test.ts src/lib/snagLifecycle.test.ts",
     "start": "node dist/index.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

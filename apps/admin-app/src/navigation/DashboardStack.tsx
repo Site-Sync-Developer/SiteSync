@@ -17,6 +17,7 @@ import { TicketsScreen } from '../screens/tickets/TicketsScreen';
 import { NotificationBell } from '../components/NotificationBell';
 import { CompanySwitcher } from '../components/CompanySwitcher';
 import { VehiclesScreen } from '../screens/vehicles/VehiclesScreen';
+import { SnagsScreen } from '../screens/snags/SnagsScreen';
 
 export type DashboardStackParamList = {
   DashboardHome: undefined;
@@ -31,6 +32,7 @@ export type DashboardStackParamList = {
   Governance: undefined;
   Vehicles: undefined;
   PlantLog: { projectId?: string } | undefined;
+  Snags: { projectId?: string } | undefined;
   ProjectWorks: { projectId: string; projectName?: string };
   Tickets: undefined;
 };
@@ -62,6 +64,7 @@ export function DashboardStack() {
       <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Invoices' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incident reports' }} />
       <Stack.Screen name="PlantLog" component={PlantLogScreen} options={{ title: 'Plant log' }} />
+      <Stack.Screen name="Snags" component={SnagsScreen} options={{ title: 'Snags' }} />
       <Stack.Screen name="Governance" component={GovernanceScreen} options={{ title: 'Governance' }} />
       <Stack.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Vehicles' }} />
       <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />

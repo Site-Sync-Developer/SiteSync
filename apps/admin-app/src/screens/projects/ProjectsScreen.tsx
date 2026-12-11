@@ -3,7 +3,7 @@ import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, Platform, Te
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { projectsService, useAuthContext } from '@sitesync/shared';
+import { projectsService, snagsService, useAuthContext } from '@sitesync/shared';
 import type { Project } from '@sitesync/shared';
 import { ProjectWorksPanel } from '../works/ProjectWorksPanel';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,9 +18,11 @@ const ProjectItem = React.memo(function ProjectItem({
   onArchive,
   onMaterials,
   onPlant,
+  onSnags,
   onRams,
   canManageWorks,
   canDeleteWorks,
+  openSnags = 0,
 }: {
   item: Project;
   onEdit: (item: Project) => void;
@@ -28,7 +30,9 @@ const ProjectItem = React.memo(function ProjectItem({
   onArchive: (item: Project) => void;
   onMaterials: (item: Project) => void;
   onPlant: (item: Project) => void;
+  onSnags: (item: Project) => void;
   onRams: (item: Project) => void;
+  openSnags?: number;
   canManageWorks: boolean;
   canDeleteWorks: boolean;
 }) {
@@ -60,6 +64,9 @@ const ProjectItem = React.memo(function ProjectItem({
         <TouchableOpacity style={styles.actionBtn} onPress={() => onPlant(item)}>
           <Text style={styles.actionText}>Plant log</Text>
         </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onSnags(item)}>
+          <Text style={styles.actionText}>{openSnags > 0 ? `Snags (${openSnags})` : 'Snags'}</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={styles.actionBtn} onPress={() => onRams(item)}>
           <Text style={styles.actionText}>RAMS</Text>
         </TouchableOpacity>
@@ -84,6 +91,18 @@ export function ProjectsScreen() {
     queryKey: ['projects'],
     queryFn: () => projectsService.getAll(),
   });
+  const { data: snagList } = useQuery({
+    queryKey: ['snags', 'project-badges'],
+    queryFn: () => snagsService.list(),
+  });
+  const openSnagsByProject = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const snag of snagList?.snags ?? []) {
+      if (snag.status !== 'open' && snag.status !== 'in_progress') continue;
+      counts.set(snag.project_id, (counts.get(snag.project_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [snagList]);
   const archiveMutation = useMutation({
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) => projectsService.archive(id, archived),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects'] }),
@@ -121,6 +140,13 @@ export function ProjectsScreen() {
   const onPlant = useCallback(
     (item: Project) => {
       navigation.navigate('PlantLog', { projectId: item.id });
+    },
+    [navigation]
+  );
+
+  const onSnags = useCallback(
+    (item: Project) => {
+      navigation.navigate('Snags', { projectId: item.id });
     },
     [navigation]
   );
@@ -175,12 +201,14 @@ export function ProjectsScreen() {
         onArchive={onArchive}
         onMaterials={onMaterials}
         onPlant={onPlant}
+        onSnags={onSnags}
         onRams={onRams}
+        openSnags={openSnagsByProject.get(item.id) ?? 0}
         canManageWorks={canManageWorks}
         canDeleteWorks={canDeleteWorks}
       />
     ),
-    [onEdit, onDelete, onArchive, onMaterials, onPlant, onRams, canManageWorks, canDeleteWorks]
+    [onEdit, onDelete, onArchive, onMaterials, onPlant, onSnags, onRams, canManageWorks, canDeleteWorks, openSnagsByProject]
   );
 
   if (isLoading) return <View style={styles.centered}><Text>Loading...</Text></View>;
@@ -256,7 +284,7 @@ const styles = StyleSheet.create({
   iconRow: { flexDirection: 'row', alignItems: 'center' },
   name: { fontSize: 16, fontWeight: '600', color: '#2b1f39' },
   meta: { marginTop: 6, fontSize: 12, color: '#5d5568' },
-  row: { flexDirection: 'row', marginTop: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, gap: 8 },
   iconBtn: {
     width: 34,
     height: 34,
@@ -274,7 +302,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingVertical: 6,
     paddingHorizontal: 10,
-    marginRight: 8,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.72)',
   },

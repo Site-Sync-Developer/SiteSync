@@ -30,6 +30,7 @@ import vehiclesRoutes from './routes/vehicles';
 import plantLogsRoutes from './routes/plantLogs';
 import ramsRoutes from './routes/rams';
 import ticketsRoutes from './routes/tickets';
+import snagsRoutes from './routes/snags';
 
 export function createApp() {
   const app = express();
@@ -91,6 +92,7 @@ export function createApp() {
   app.use('/api/plant-logs', plantLogsRoutes);
   app.use('/api/rams', ramsRoutes);
   app.use('/api/tickets', ticketsRoutes);
+  app.use('/api/snags', snagsRoutes);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

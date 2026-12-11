@@ -20,7 +20,12 @@ export type PortalWebhookEvent =
   | 'variation.updated'
   | 'rams.updated'
   | 'ticket.updated'
-  | 'plant_log.updated';
+  | 'plant_log.updated'
+  | 'snag.created'
+  | 'snag.updated'
+  | 'snag.fixed'
+  | 'snag.signed_off'
+  | 'snag.reopened';
 
 export interface PortalWebhookEnvelope {
   event: PortalWebhookEvent;

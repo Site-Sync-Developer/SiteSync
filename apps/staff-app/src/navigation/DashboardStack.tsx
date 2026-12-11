@@ -18,6 +18,7 @@ import { MaterialListsScreen } from '../screens/materialLists/MaterialListsScree
 import { MaterialListSubmitScreen } from '../screens/materialLists/MaterialListSubmitScreen';
 import { ProjectWorksScreen } from '../screens/works/ProjectWorksScreen';
 import { MyTicketsScreen } from '../screens/tickets/MyTicketsScreen';
+import { SnagsScreen } from '../screens/snags/SnagsScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
 export type StaffDashboardStackParamList = {
@@ -37,6 +38,7 @@ export type StaffDashboardStackParamList = {
   TimesheetExport: undefined;
   FuelStations: undefined;
   PlantLog: { projectId?: string } | undefined;
+  Snags: { projectId?: string } | undefined;
   ProjectWorks: { projectId: string; projectName?: string };
   MyTickets: undefined;
 };
@@ -82,6 +84,7 @@ export function DashboardStack() {
       <Stack.Screen name="JobCompletionSubmit" component={JobCompletionSubmitScreen} options={{ title: 'Submit job completion' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incidents' }} />
       <Stack.Screen name="PlantLog" component={PlantLogScreen} options={{ title: 'Plant log' }} />
+      <Stack.Screen name="Snags" component={SnagsScreen} options={{ title: 'Snags' }} />
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />
       <Stack.Screen name="FuelStations" component={FuelStationsScreen} options={{ title: 'Fuel stations' }} />
       <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />

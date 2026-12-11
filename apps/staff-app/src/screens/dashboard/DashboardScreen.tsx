@@ -13,6 +13,8 @@ import {
   jobCompletionsService,
   plantLogsService,
   plantHireUrgency,
+  snagsService,
+  snagOutstandingCount,
 } from '@sitesync/shared';
 import { timesheetsService } from '@sitesync/shared';
 import type { TimeEntry } from '@sitesync/shared';
@@ -58,6 +60,11 @@ export function DashboardScreen() {
     queryKey: ['plant-logs', 'home'],
     queryFn: () => plantLogsService.list(),
   });
+  const { data: snagList } = useQuery({
+    queryKey: ['snags', 'home'],
+    queryFn: () => snagsService.list(),
+  });
+  const openSnags = snagOutstandingCount(snagList?.summary ?? { open: 0, inProgress: 0 });
 
   const supervisorProjects = useMemo(() => {
     if (!isSupervisor || !user?.id) return [];
@@ -168,6 +175,12 @@ export function DashboardScreen() {
             : 'Kit on your jobs',
       icon: 'construct-outline',
       route: 'PlantLog',
+    },
+    {
+      title: 'Snags',
+      subtitle: openSnags > 0 ? `${openSnags} open on your jobs` : 'Defects to photograph and close',
+      icon: 'alert-circle-outline',
+      route: 'Snags',
     },
     {
       title: 'Variations',
