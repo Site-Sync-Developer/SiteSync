@@ -51,7 +51,7 @@ type UploadedFile = { originalname: string; mimetype: string; buffer: Buffer };
 /** Store the file and return its public URL + stored filename. */
 async function saveFile(
   req: AuthedRequest,
-  folder: 'chat' | 'profile',
+  folder: 'chat' | 'profile' | 'documents',
   file: UploadedFile
 ): Promise<{ url: string; filename: string }> {
   const ext = path.extname(file.originalname) || '.bin';
@@ -99,7 +99,7 @@ function singleFile(mw: ReturnType<typeof upload.single>, maxMb: number) {
   };
 }
 
-function handler(folder: 'chat' | 'profile') {
+function handler(folder: 'chat' | 'profile' | 'documents') {
   return async (req: AuthedRequest, res: import('express').Response) => {
     const file = (req as AuthedRequest & { file?: UploadedFile }).file;
     if (!file) {
@@ -117,5 +117,6 @@ function handler(folder: 'chat' | 'profile') {
 
 router.post('/chat', singleFile(upload.single('file'), 15), handler('chat'));
 router.post('/profile', singleFile(profileUpload.single('file'), 25), handler('profile'));
+router.post('/documents', singleFile(upload.single('file'), 15), handler('documents'));
 
 export default router;

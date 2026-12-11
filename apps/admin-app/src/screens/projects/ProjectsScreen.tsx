@@ -18,6 +18,7 @@ const ProjectItem = React.memo(function ProjectItem({
   onArchive,
   onMaterials,
   onPlant,
+  onRams,
   canManageWorks,
   canDeleteWorks,
 }: {
@@ -27,6 +28,7 @@ const ProjectItem = React.memo(function ProjectItem({
   onArchive: (item: Project) => void;
   onMaterials: (item: Project) => void;
   onPlant: (item: Project) => void;
+  onRams: (item: Project) => void;
   canManageWorks: boolean;
   canDeleteWorks: boolean;
 }) {
@@ -57,6 +59,9 @@ const ProjectItem = React.memo(function ProjectItem({
         </TouchableOpacity>
         <TouchableOpacity style={styles.actionBtn} onPress={() => onPlant(item)}>
           <Text style={styles.actionText}>Plant log</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onRams(item)}>
+          <Text style={styles.actionText}>RAMS</Text>
         </TouchableOpacity>
         {item.completed ? (
           <TouchableOpacity style={styles.actionBtn} onPress={() => onArchive(item)}>
@@ -120,6 +125,13 @@ export function ProjectsScreen() {
     [navigation]
   );
 
+  const onRams = useCallback(
+    (item: Project) => {
+      navigation.navigate('ProjectRams', { projectId: item.id, projectName: item.name });
+    },
+    [navigation]
+  );
+
   const onArchive = useCallback(
     (item: Project) => {
       archiveMutation.mutate({ id: item.id, archived: !item.archived });
@@ -163,11 +175,12 @@ export function ProjectsScreen() {
         onArchive={onArchive}
         onMaterials={onMaterials}
         onPlant={onPlant}
+        onRams={onRams}
         canManageWorks={canManageWorks}
         canDeleteWorks={canDeleteWorks}
       />
     ),
-    [onEdit, onDelete, onArchive, onMaterials, onPlant, canManageWorks, canDeleteWorks]
+    [onEdit, onDelete, onArchive, onMaterials, onPlant, onRams, canManageWorks, canDeleteWorks]
   );
 
   if (isLoading) return <View style={styles.centered}><Text>Loading...</Text></View>;

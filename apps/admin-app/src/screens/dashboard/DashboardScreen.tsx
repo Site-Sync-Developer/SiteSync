@@ -24,6 +24,7 @@ import {
   plantHireUrgency,
   isActivePlantStatus,
   variationsService,
+  ticketsService,
 } from '@sitesync/shared';
 import type { Vehicle } from '@sitesync/shared';
 import type { DashboardStackParamList } from '../../navigation/DashboardStack';
@@ -116,6 +117,11 @@ export function DashboardScreen() {
     queryKey: ['variations', activeCompanyId],
     queryFn: () => variationsService.getAll(),
   });
+  const { data: tickets = [] } = useQuery({
+    queryKey: ['tickets'],
+    queryFn: () => ticketsService.list(),
+  });
+  const ticketsNeedingAttention = tickets.filter((t) => t.status !== 'valid').length;
   const visibleUsers = useMemo(() => users.filter((u) => u.role !== 'superadmin'), [users]);
 
   const isSupervisor = user?.role === 'supervisor';
@@ -240,12 +246,19 @@ export function DashboardScreen() {
         route: 'PlantLog',
         badge: pendingOffHire + overduePlant,
       },
+      {
+        title: 'Tickets & Compliance',
+        subtitle: 'CSCS, CPCS, licences',
+        icon: 'card-outline',
+        route: 'Tickets',
+        badge: ticketsNeedingAttention,
+      },
     ];
     return allMenu.filter((item) => {
       if (!item.need) return true;
       return hasCapability(user?.role, item.need);
     });
-  }, [user?.role, pendingOffHire, overduePlant]);
+  }, [user?.role, pendingOffHire, overduePlant, ticketsNeedingAttention]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>

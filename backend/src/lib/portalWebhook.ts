@@ -17,7 +17,9 @@ export type PortalWebhookEvent =
   | 'material_list.updated'
   | 'vehicle.updated'
   | 'variation.created'
-  | 'variation.updated';
+  | 'variation.updated'
+  | 'rams.updated'
+  | 'ticket.updated';
 
 export interface PortalWebhookEnvelope {
   event: PortalWebhookEvent;
@@ -235,4 +237,22 @@ export function publishPortalWebhook(
       ? (data as Record<string, unknown>)
       : { value: data };
   schedulePortalWebhook({ event, companyId: resolved, data: payload });
+}
+
+/**
+ * RAMS and ticket events. `data.company_id` is the company the portal should attribute.
+ * Uses the same signed envelope as every other portal event.
+ */
+export function firePortalWebhook(event: string, data: unknown): void {
+  const record =
+    data != null && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : { value: data };
+  const companyId =
+    typeof record.company_id === 'string'
+      ? record.company_id
+      : typeof record.companyId === 'string'
+        ? record.companyId
+        : '';
+  publishPortalWebhook(event as PortalWebhookEvent, companyId, record);
 }

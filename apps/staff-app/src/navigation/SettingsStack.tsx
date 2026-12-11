@@ -6,6 +6,7 @@ import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
 import { OnboardingFormScreen } from '../screens/onboarding/OnboardingFormScreen';
 import { CisOnboardingFormScreen } from '../screens/onboarding/CisOnboardingFormScreen';
 import { NotificationBell } from '../components/NotificationBell';
+import { MyTicketsScreen } from '../screens/tickets/MyTicketsScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -20,6 +21,7 @@ export function SettingsStack() {
       }}
     >
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+      <Stack.Screen name="MyTickets" component={MyTicketsScreen} options={{ title: 'My Tickets & Licences' }} />
       <Stack.Screen
         name="Notifications"
         component={NotificationsScreen}

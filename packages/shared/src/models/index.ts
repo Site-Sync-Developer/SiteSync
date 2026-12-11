@@ -11,6 +11,8 @@ export * from './incident';
 export * from './document';
 export * from './onboarding';
 export * from './compliance';
+export * from './rams';
+export * from './ticket';
 export * from './governance';
 export * from './materialList';
 export * from './vehicle';

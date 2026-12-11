@@ -17,6 +17,7 @@ import { FuelStationsScreen } from '../screens/fuelStations/FuelStationsScreen';
 import { MaterialListsScreen } from '../screens/materialLists/MaterialListsScreen';
 import { MaterialListSubmitScreen } from '../screens/materialLists/MaterialListSubmitScreen';
 import { ProjectWorksScreen } from '../screens/works/ProjectWorksScreen';
+import { MyTicketsScreen } from '../screens/tickets/MyTicketsScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
 export type StaffDashboardStackParamList = {
@@ -37,6 +38,7 @@ export type StaffDashboardStackParamList = {
   FuelStations: undefined;
   PlantLog: { projectId?: string } | undefined;
   ProjectWorks: { projectId: string; projectName?: string };
+  MyTickets: undefined;
 };
 
 /** Dashboard screens that can be opened without route params. */
@@ -83,6 +85,7 @@ export function DashboardStack() {
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />
       <Stack.Screen name="FuelStations" component={FuelStationsScreen} options={{ title: 'Fuel stations' }} />
       <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />
+      <Stack.Screen name="MyTickets" component={MyTicketsScreen} options={{ title: 'My Tickets & Licences' }} />
     </Stack.Navigator>
   );
 }

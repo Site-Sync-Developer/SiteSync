@@ -15,6 +15,7 @@ import { prisma } from './db';
 import { startXeroTokenRefreshJob } from './jobs/xeroTokenRefreshJob';
 import { startOnboardingReminderJob } from './jobs/onboardingReminderJob';
 import { startPlantFridayOffHireReminder } from './jobs/plantFridayOffHireReminder';
+import { startTicketExpiryAlertJob } from './jobs/ticketExpiryAlerts';
 
 const REQUESTED_PORT = Number(process.env.PORT) || 3001;
 const AUTO_FALLBACK_ENABLED = (process.env.PORT_AUTO_FALLBACK ?? 'true') !== 'false';
@@ -94,6 +95,18 @@ io.on('connection', (socket) => {
     console.error('[socket] company room join failed', err);
   });
 
+  void prisma.user
+    .findUnique({
+      where: { id: userId },
+      select: { companyId: true, memberships: { select: { companyId: true } } },
+    })
+    .then((user) => {
+      if (!user) return;
+      if (user.companyId) socket.join(`company:${user.companyId}`);
+      for (const membership of user.memberships) socket.join(`company:${membership.companyId}`);
+    })
+    .catch((err) => console.warn('[socket] company room', (err as Error).message));
+
   socket.on('join-user-room', (uid: string) => {
     if (uid === userId) socket.join(`user:${uid}`);
   });
@@ -157,6 +170,7 @@ function startServer(port: number, attemptsLeft: number) {
     startXeroTokenRefreshJob();
     startOnboardingReminderJob(prisma, io);
     startPlantFridayOffHireReminder(prisma, io);
+    startTicketExpiryAlertJob(prisma, io);
   });
 }
 

@@ -7,6 +7,7 @@ import { validateAttendanceAtProject } from '../lib/geo';
 import { canUserWorkOnProject } from '../lib/projectAccess';
 import { geocodeWithinBudget } from '../lib/reverseGeocode';
 import { notifyTimesheetChange } from '../lib/portalWebhook';
+import { findUnsignedRequiredRams, ramsSignOffRequiredBody } from '../lib/ramsGate';
 
 const router = Router();
 router.use(authMiddleware);
@@ -133,6 +134,11 @@ router.post('/', async (req: AuthedRequest, res) => {
   const validation = validateAttendanceAtProject(project, lat, lng, accuracy, 'sign_in');
   if (!validation.ok) {
     return res.status(validation.status).json({ error: validation.error });
+  }
+
+  const unsignedRams = await findUnsignedRequiredRams(projectId, userId);
+  if (unsignedRams) {
+    return res.status(409).json(ramsSignOffRequiredBody(unsignedRams));
   }
 
   const signInAt = body.timestamp

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-nati
 import { useNavigation } from '@react-navigation/native';
 import { useAuthContext } from '@sitesync/shared';
 import { AssignedVehicleCard } from '../../components/AssignedVehicleCard';
+import { MyTicketsPreview } from '../tickets/MyTicketsScreen';
 
 export function SettingsScreen() {
   const { user, logout } = useAuthContext();
@@ -15,6 +16,9 @@ export function SettingsScreen() {
         <Text style={styles.email}>{user?.email}</Text>
       </View>
       <AssignedVehicleCard />
+      <MyTicketsPreview
+        onManage={() => navigation.navigate('MyTickets' as never)}
+      />
       <TouchableOpacity
         style={styles.linkButton}
         onPress={() => navigation.navigate('Onboarding' as never)}

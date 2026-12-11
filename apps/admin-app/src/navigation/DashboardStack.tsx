@@ -13,6 +13,7 @@ import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
 import { GovernanceScreen } from '../screens/dashboard/GovernanceScreen';
 import { PlantLogScreen } from '../screens/plant/PlantLogScreen';
 import { ProjectWorksScreen } from '../screens/works/ProjectWorksScreen';
+import { TicketsScreen } from '../screens/tickets/TicketsScreen';
 import { NotificationBell } from '../components/NotificationBell';
 import { CompanySwitcher } from '../components/CompanySwitcher';
 import { VehiclesScreen } from '../screens/vehicles/VehiclesScreen';
@@ -31,6 +32,7 @@ export type DashboardStackParamList = {
   Vehicles: undefined;
   PlantLog: { projectId?: string } | undefined;
   ProjectWorks: { projectId: string; projectName?: string };
+  Tickets: undefined;
 };
 
 const Stack = createNativeStackNavigator<DashboardStackParamList>();
@@ -63,6 +65,7 @@ export function DashboardStack() {
       <Stack.Screen name="Governance" component={GovernanceScreen} options={{ title: 'Governance' }} />
       <Stack.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Vehicles' }} />
       <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />
+      <Stack.Screen name="Tickets" component={TicketsScreen} options={{ title: 'Tickets & Compliance' }} />
     </Stack.Navigator>
   );
 }
