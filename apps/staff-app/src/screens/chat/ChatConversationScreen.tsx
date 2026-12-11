@@ -549,14 +549,21 @@ export function ChatConversationScreen() {
             <UserAvatar user={headerInfo.avatarUser} size={40} />
           </View>
         )}
-        <View style={styles.headerTextCol}>
+        <Pressable
+          style={styles.headerTextCol}
+          onPress={() =>
+            (navigation as any).navigate('ChatInfo', { conversationId, title: headerInfo.title })
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Open chat info"
+        >
           <Text style={styles.headerTitle} numberOfLines={1}>
             {headerInfo.title}
           </Text>
           <Text style={styles.headerSubtitle} numberOfLines={1}>
             {headerInfo.subtitle}
           </Text>
-        </View>
+        </Pressable>
       </View>
 
       <KeyboardAvoidingView

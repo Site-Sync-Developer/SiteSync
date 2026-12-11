@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ChatListScreen } from '../screens/chat/ChatListScreen';
 import { ChatConversationScreen } from '../screens/chat/ChatConversationScreen';
+import { ChatInfoScreen } from '../screens/chat/ChatInfoScreen';
 import { NewConversationScreen } from '../screens/chat/NewConversationScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
@@ -11,6 +12,7 @@ export type ChatStackParamList = {
   ChatList: undefined;
   NewConversation: undefined;
   ChatConversation: { conversationId: string; title?: string };
+  ChatInfo: { conversationId: string; title?: string };
 };
 
 const Stack = createNativeStackNavigator<ChatStackParamList>();
@@ -53,6 +55,11 @@ export function ChatStack() {
         name="ChatConversation"
         component={ChatConversationScreen}
         options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="ChatInfo"
+        component={ChatInfoScreen}
+        options={{ title: 'Chat info', headerRight: () => null }}
       />
     </Stack.Navigator>
   );
