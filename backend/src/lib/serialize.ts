@@ -7,6 +7,7 @@ import type {
   Message,
   Notification,
   JobCompletion,
+  Variation,
   Incident,
   Document,
   OnboardingRecord,
@@ -160,6 +161,44 @@ export function notification(n: Notification) {
     action_params: n.actionParams ?? undefined,
     read: n.read,
     created_at: n.createdAt.toISOString(),
+  };
+}
+
+type VariationRow = Variation & {
+  project?: { name: string; jobNumber: string | null } | null;
+  submittedBy?: { firstName: string; lastName: string } | null;
+};
+
+export function variation(v: VariationRow, opts?: { includeSignature?: boolean }) {
+  const submittedByName = v.submittedBy
+    ? `${v.submittedBy.firstName} ${v.submittedBy.lastName}`.trim()
+    : undefined;
+  return {
+    id: v.id,
+    company_id: v.companyId,
+    project_id: v.projectId,
+    project_name: v.project?.name,
+    job_number: v.project?.jobNumber ?? undefined,
+    submitted_by_user_id: v.submittedByUserId,
+    submitted_by_name: submittedByName || undefined,
+    reviewed_by_user_id: v.reviewedByUserId ?? undefined,
+    variation_number: v.variationNumber,
+    title: v.title,
+    description: v.description,
+    instructed_by: v.instructedBy ?? undefined,
+    labour_hours: v.labourHours ?? undefined,
+    materials_summary: v.materialsSummary ?? undefined,
+    estimated_value: v.estimatedValue ?? undefined,
+    photo_urls: (v.photoUrls ?? []).map((url) => secureUrl(url) ?? url),
+    client_signer_name: v.clientSignerName ?? undefined,
+    has_client_signature: Boolean(v.clientSignatureData),
+    client_signature_data: opts?.includeSignature ? v.clientSignatureData ?? undefined : undefined,
+    client_signed_at: v.clientSignedAt?.toISOString(),
+    status: v.status,
+    office_notes: v.officeNotes ?? undefined,
+    reviewed_at: v.reviewedAt?.toISOString(),
+    created_at: v.createdAt.toISOString(),
+    updated_at: v.updatedAt.toISOString(),
   };
 }
 

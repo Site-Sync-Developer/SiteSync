@@ -101,6 +101,17 @@ export function JobCompletionsScreen() {
                 {p.completed ? 'Completed' : 'In progress'} · {p.archived ? 'Archived' : 'Active'}
               </Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.variationBtn}
+              onPress={() =>
+                navigation.getParent()?.navigate('Variations', {
+                  screen: 'VariationSubmit',
+                  params: { projectId: p.id, projectName: p.name },
+                })
+              }
+            >
+              <Text style={styles.variationBtnText}>Log variation</Text>
+            </TouchableOpacity>
             {p.completed ? (
               <TouchableOpacity
                 style={[styles.approveBtn, archiveMutation.isPending && styles.buttonDisabled]}
@@ -191,6 +202,16 @@ const styles = StyleSheet.create({
   },
   pendingDesc: { fontSize: 13, color: '#333', marginBottom: 4 },
   pendingMeta: { fontSize: 12, color: '#707173', marginBottom: 8 },
+  variationBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#4a026f',
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  variationBtnText: { color: '#4a026f', fontSize: 12, fontWeight: '700' },
   approveBtn: {
     backgroundColor: '#4a026f',
     alignSelf: 'flex-start',

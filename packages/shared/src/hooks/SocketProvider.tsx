@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
+import { useOptionalCompanyContext } from './CompanyContext';
 import { getStoredToken } from '../utils/storage';
-import { initSocket, disconnectSocket } from '../socket/socketClient';
+import { initSocket, disconnectSocket, getSocket } from '../socket/socketClient';
 
 /**
  * Owns the app-wide socket connection and keeps React Query caches fresh from socket events,
@@ -11,6 +12,10 @@ import { initSocket, disconnectSocket } from '../socket/socketClient';
  */
 export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated } = useAuthContext();
+  const company = useOptionalCompanyContext();
+  const companyId = company?.activeCompanyId ?? null;
+  const companyIdRef = useRef<string | null>(companyId);
+  companyIdRef.current = companyId;
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -29,9 +34,16 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     };
     const refreshNotifications = () =>
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    const refreshVariations = () =>
+      void queryClient.invalidateQueries({ queryKey: ['variations'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
+      refreshVariations();
+    };
+    const joinCompany = () => {
+      const id = companyIdRef.current;
+      if (id) getSocket()?.emit('join-company', id);
     };
 
     getStoredToken().then((token) => {
@@ -40,8 +52,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
       socket.on('new-message', refreshChat);
       socket.on('new-notification', refreshNotifications);
+      socket.on('variation:created', refreshVariations);
+      socket.on('variation:updated', refreshVariations);
       // After a (re)connect, catch up on anything missed while offline.
       socket.on('connect', refreshAll);
+      socket.on('connect', joinCompany);
+      joinCompany();
 
       // Mobile OSes drop sockets in the background: reconnect and catch up on resume.
       const sub = AppState.addEventListener('change', (state) => {
@@ -53,7 +69,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       detach = () => {
         socket.off('new-message', refreshChat);
         socket.off('new-notification', refreshNotifications);
+        socket.off('variation:created', refreshVariations);
+        socket.off('variation:updated', refreshVariations);
         socket.off('connect', refreshAll);
+        socket.off('connect', joinCompany);
         sub.remove();
       };
     });
@@ -64,6 +83,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       disconnectSocket();
     };
   }, [isAuthenticated, user?.id, queryClient]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !companyId) return;
+    getSocket()?.emit('join-company', companyId);
+  }, [isAuthenticated, companyId]);
 
   return <>{children}</>;
 }

@@ -13,6 +13,7 @@ export { chatService } from './chatService';
 export { uploadsService } from './uploadsService';
 export { notificationsService } from './notificationsService';
 export { jobCompletionsService } from './jobCompletionsService';
+export { variationsService } from './variationsService';
 export { incidentsService } from './incidentsService';
 export { onboardingService } from './onboardingService';
 export { documentService } from './documentService';

@@ -15,12 +15,14 @@ import {
 import { timesheetsService } from '@sitesync/shared';
 import type { TimeEntry } from '@sitesync/shared';
 import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import { useVariationPushLink } from '../../navigation/useVariationPushLink';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'DashboardHome'>;
 
 export function DashboardScreen() {
   const { user } = useAuthContext();
   const navigation = useNavigation<Nav>();
+  useVariationPushLink();
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
 
@@ -106,7 +108,14 @@ export function DashboardScreen() {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
-    route: keyof StaffDashboardStackParamList;
+    route:
+      | 'SignInOut'
+      | 'Timesheets'
+      | 'ToolboxTalk'
+      | 'Jobs'
+      | 'Incidents'
+      | 'TimesheetExport'
+      | 'VariationsTab';
   }[] = [
     {
       title: 'Sign in / out',
@@ -131,6 +140,12 @@ export function DashboardScreen() {
       subtitle: isSupervisor ? 'Approve pending submissions' : 'Submit work done',
       icon: 'construct-outline',
       route: 'Jobs',
+    },
+    {
+      title: 'Variations',
+      subtitle: 'Extra works and daywork sign-off',
+      icon: 'document-text-outline',
+      route: 'VariationsTab',
     },
     { title: 'Incidents', subtitle: 'Report an issue', icon: 'warning-outline', route: 'Incidents' },
     { title: 'Export timesheets', subtitle: 'PDF / CSV', icon: 'download-outline', route: 'TimesheetExport' },
@@ -196,7 +211,13 @@ export function DashboardScreen() {
           <Pressable
             key={item.route}
             style={({ pressed }) => [styles.quickCardOuter, pressed && styles.quickCardPressed]}
-            onPress={() => navigation.navigate(item.route)}
+            onPress={() => {
+              if (item.route === 'VariationsTab') {
+                navigation.getParent()?.navigate('Variations');
+                return;
+              }
+              navigation.navigate(item.route);
+            }}
           >
             <LinearGradient
               colors={['#e8ddfa', '#d4c4ec', '#c5b0e0']}

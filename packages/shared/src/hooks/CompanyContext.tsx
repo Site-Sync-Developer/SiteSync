@@ -115,3 +115,8 @@ export function useCompanyContext(): CompanyContextValue {
   if (!ctx) throw new Error('useCompanyContext must be used within CompanyProvider');
   return ctx;
 }
+
+/** Null when the tree has no company switcher (the staff app). */
+export function useOptionalCompanyContext(): CompanyContextValue | null {
+  return useContext(CompanyContext);
+}

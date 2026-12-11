@@ -11,6 +11,7 @@ import timesheetsRoutes from './routes/timesheets';
 import chatRoutes from './routes/chat';
 import notificationsRoutes from './routes/notifications';
 import jobCompletionsRoutes from './routes/jobCompletions';
+import variationsRoutes from './routes/variations';
 import incidentsRoutes from './routes/incidents';
 import onboardingRoutes from './routes/onboarding';
 import uploadsRoutes from './routes/uploads';
@@ -56,6 +57,7 @@ export function createApp() {
   app.use('/api/chat', chatRoutes);
   app.use('/api/notifications', notificationsRoutes);
   app.use('/api/job-completions', jobCompletionsRoutes);
+  app.use('/api/variations', variationsRoutes);
   app.use('/api/incidents', incidentsRoutes);
   app.use('/api/onboarding', onboardingRoutes);
   app.use('/api/uploads', uploadsRoutes);

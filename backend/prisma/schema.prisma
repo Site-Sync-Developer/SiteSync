@@ -21,6 +21,14 @@ enum JobCompletionStatus {
   approved
 }
 
+enum VariationStatus {
+  submitted
+  approved
+  priced
+  invoiced
+  rejected
+}
+
 enum DocumentType {
   cscs
   health_safety
@@ -48,6 +56,7 @@ model Company {
   memberships CompanyMembership[]
   projects    Project[]
   invitations CompanyInvitation[]
+  variations  Variation[]
   xeroConnection    XeroConnection?
   xeroOAuthPendings XeroOAuthPending[]
 }
@@ -77,6 +86,8 @@ model User {
   messagesSent           Message[]
   notifications          Notification[]
   jobCompletions         JobCompletion[]
+  variationsSubmitted    Variation[] @relation("VariationSubmittedBy")
+  variationsReviewed     Variation[] @relation("VariationReviewedBy")
   incidents              Incident[]
   incidentsResolved      Incident[] @relation("IncidentResolvedBy")
   documents              Document[]
@@ -141,6 +152,7 @@ model Project {
   timeEntries     TimeEntry[]
   conversations   Conversation[]
   jobCompletions  JobCompletion[]
+  variations      Variation[]
   incidents       Incident[]
 
   @@unique([companyId, jobNumber])
@@ -258,6 +270,39 @@ model JobCompletion {
   status      JobCompletionStatus  @default(pending)
   createdAt   DateTime             @default(now()) @map("created_at")
   updatedAt   DateTime             @updatedAt @map("updated_at")
+}
+
+/// Extra works / daywork captured on site and priced by the office.
+model Variation {
+  id                  String          @id @default(uuid())
+  companyId           String          @map("company_id")
+  company             Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId           String          @map("project_id")
+  project             Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submittedByUserId   String          @map("submitted_by_user_id")
+  submittedBy         User            @relation("VariationSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Cascade)
+  reviewedByUserId    String?         @map("reviewed_by_user_id")
+  reviewedBy          User?           @relation("VariationReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  variationNumber     String          @map("variation_number")
+  title               String
+  description         String
+  instructedBy        String?         @map("instructed_by")
+  labourHours         Float?          @map("labour_hours")
+  materialsSummary    String?         @map("materials_summary")
+  estimatedValue      Float?          @map("estimated_value")
+  photoUrls           String[]        @default([]) @map("photo_urls")
+  clientSignerName    String?         @map("client_signer_name")
+  clientSignatureData String?         @map("client_signature_data") @db.Text
+  clientSignedAt      DateTime?       @map("client_signed_at")
+  status              VariationStatus @default(submitted)
+  officeNotes         String?         @map("office_notes")
+  reviewedAt          DateTime?       @map("reviewed_at")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  @@unique([projectId, variationNumber])
+  @@index([companyId, projectId, createdAt])
+  @@index([companyId, status])
 }
 
 model Incident {

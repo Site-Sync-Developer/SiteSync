@@ -91,6 +91,21 @@ export function NotificationsScreen() {
   const attendToNotification = (item: Notification) => {
     if (!item.action_route) return;
     if (!item.read) markReadMutation.mutate(item.id);
+    if (item.action_route === 'Variations') {
+      let current: {
+        getState?: () => { routeNames?: string[] };
+        navigate?: (name: string, params?: object) => void;
+        getParent?: () => unknown;
+      } = navigation;
+      for (let i = 0; i < 8 && current; i++) {
+        const names = current.getState?.()?.routeNames ?? [];
+        if (names.includes('Variations') && current.navigate) {
+          current.navigate('Variations', item.action_params ?? undefined);
+          return;
+        }
+        current = current.getParent?.() as typeof current;
+      }
+    }
     try {
       navigation.navigate('Home', {
         screen: item.action_route,
