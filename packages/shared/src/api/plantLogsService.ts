@@ -20,6 +20,7 @@ export type PlantLogWrite = {
   on_site_at?: string;
   expected_off_hire_at?: string | null;
   responsible_user_id?: string | null;
+  hire_responsible_user_id?: string | null;
   notes?: string | null;
   status?: PlantLogStatus;
   off_hire_reference?: string | null;

@@ -88,6 +88,9 @@ function toPayload(form: FormState, projectId: string, editing: boolean): PlantL
     dailyRate = Number(form.dailyRate);
     if (!Number.isFinite(dailyRate) || dailyRate < 0) throw new Error('Daily rate must be a number');
   }
+  if (form.ownership === 'hired' && !form.responsibleUserId) {
+    throw new Error('Choose who is responsible for the hire');
+  }
   const expectedRaw = form.expectedOffHire.trim();
   let expected: string | null = null;
   if (expectedRaw) {
@@ -271,6 +274,38 @@ export function PlantLogScreen() {
               </TouchableOpacity>
             ))}
           </View>
+          <View style={form.ownership === 'hired' ? styles.hireBox : undefined}>
+            <Text style={form.ownership === 'hired' ? styles.hireBoxTitle : styles.label}>
+              {form.ownership === 'hired' ? 'Responsible for hire' : 'Responsible person'}
+            </Text>
+            {form.ownership === 'hired' ? (
+              <Text style={styles.hireBoxHint}>
+                This person calls the supplier and gets the Friday reminder to check off-hire before the weekend.
+              </Text>
+            ) : null}
+            <View style={styles.chips}>
+              {form.ownership === 'hired' ? null : (
+                <TouchableOpacity
+                  style={[styles.chip, !form.responsibleUserId && styles.chipOn]}
+                  onPress={() => patch({ responsibleUserId: '' })}
+                >
+                  <Text style={[styles.chipText, !form.responsibleUserId && styles.chipTextOn]}>Unassigned</Text>
+                </TouchableOpacity>
+              )}
+              {users.map((user) => {
+                const on = user.id === form.responsibleUserId;
+                return (
+                  <TouchableOpacity
+                    key={user.id}
+                    style={[styles.chip, on && styles.chipOn]}
+                    onPress={() => patch({ responsibleUserId: user.id })}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{personLabel(user)}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
           <TextInput
             style={styles.input}
             placeholder="Category (optional)"
@@ -323,27 +358,6 @@ export function PlantLogScreen() {
             value={form.expectedOffHire}
             onChangeText={(expectedOffHire) => patch({ expectedOffHire })}
           />
-          <Text style={styles.label}>Who is responsible</Text>
-          <View style={styles.chips}>
-            <TouchableOpacity
-              style={[styles.chip, !form.responsibleUserId && styles.chipOn]}
-              onPress={() => patch({ responsibleUserId: '' })}
-            >
-              <Text style={[styles.chipText, !form.responsibleUserId && styles.chipTextOn]}>Unassigned</Text>
-            </TouchableOpacity>
-            {users.map((user) => {
-              const on = user.id === form.responsibleUserId;
-              return (
-                <TouchableOpacity
-                  key={user.id}
-                  style={[styles.chip, on && styles.chipOn]}
-                  onPress={() => patch({ responsibleUserId: user.id })}
-                >
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{personLabel(user)}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
           <TextInput
             style={[styles.input, styles.notes]}
             placeholder="Notes"
@@ -408,8 +422,17 @@ export function PlantLogScreen() {
             <Text style={styles.meta}>
               {plantStatusLabel(log.status)}
               {log.category ? ` · ${log.category}` : ''}
-              {log.responsible_user_name ? ` · ${log.responsible_user_name}` : ''}
             </Text>
+            {log.ownership === 'hired' ? (
+              <View style={styles.hireBanner}>
+                <Text style={styles.hireBannerLabel}>Responsible for hire</Text>
+                <Text style={styles.hireBannerName}>
+                  {log.hire_responsible_user_name || log.responsible_user_name || 'Not set'}
+                </Text>
+              </View>
+            ) : log.responsible_user_name ? (
+              <Text style={styles.meta}>Responsible: {log.responsible_user_name}</Text>
+            ) : null}
             {log.supplier_name || log.hire_reference ? (
               <Text style={styles.meta}>
                 {[log.supplier_name, log.hire_reference ? `Ref ${log.hire_reference}` : null].filter(Boolean).join(' · ')}
@@ -552,4 +575,23 @@ const styles = StyleSheet.create({
   overdueText: { color: '#b71c1c', fontWeight: '700' },
   dueSoonText: { color: '#e65100', fontWeight: '700' },
   notesText: { fontSize: 12, color: '#707173', marginTop: 6 },
+  hireBox: {
+    backgroundColor: '#f3e9fb',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#4a026f',
+    padding: 10,
+    marginBottom: 8,
+  },
+  hireBoxTitle: { fontSize: 15, fontWeight: '800', color: '#4a026f', marginBottom: 2 },
+  hireBoxHint: { fontSize: 12, color: '#5c5168', marginBottom: 8 },
+  hireBanner: {
+    backgroundColor: '#4a026f',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    marginTop: 8,
+  },
+  hireBannerLabel: { color: '#e8ddfa', fontSize: 11, fontWeight: '700' },
+  hireBannerName: { color: '#fff', fontSize: 16, fontWeight: '800', marginTop: 2 },
 });

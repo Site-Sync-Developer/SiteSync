@@ -257,6 +257,8 @@ export function plantLog(p: PlantLogWithRefs) {
     logged_by_user_id: p.loggedByUserId,
     responsible_user_id: p.responsibleUserId ?? undefined,
     responsible_user_name: responsibleName || undefined,
+    hire_responsible_user_id: p.ownership === 'hired' ? p.responsibleUserId ?? undefined : undefined,
+    hire_responsible_user_name: p.ownership === 'hired' ? responsibleName || undefined : undefined,
     name: p.name,
     category: p.category ?? undefined,
     ownership: p.ownership,

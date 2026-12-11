@@ -171,6 +171,7 @@ model PlantLog {
   project            Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
   loggedByUserId     String         @map("logged_by_user_id")
   loggedBy           User           @relation("PlantLogLoggedBy", fields: [loggedByUserId], references: [id], onDelete: Cascade)
+  /// Who must call this off hire. For hired plant this is the person responsible for the hire.
   responsibleUserId  String?        @map("responsible_user_id")
   responsibleUser    User?          @relation("PlantLogResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
   name               String
@@ -188,6 +189,8 @@ model PlantLog {
   offHireReference   String?        @map("off_hire_reference")
   status             PlantLogStatus @default(on_site)
   notes              String?
+  /// London Friday this row was included in the off-hire reminder. Stops a restart sending it again the same day.
+  lastFridayReminderSentAt DateTime? @map("last_friday_reminder_sent_at")
   createdAt          DateTime       @default(now()) @map("created_at")
   updatedAt          DateTime       @updatedAt @map("updated_at")
 

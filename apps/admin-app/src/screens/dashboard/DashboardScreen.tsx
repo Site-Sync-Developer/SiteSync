@@ -233,6 +233,9 @@ export function DashboardScreen() {
           scopedPlant.slice(0, 4).map((log) => (
             <Text key={log.id} style={styles.plantLine} numberOfLines={1}>
               {log.name}
+              {log.ownership === 'hired'
+                ? ` · ${log.hire_responsible_user_name || log.responsible_user_name || 'no one'} responsible for hire`
+                : ''}
               {log.project_name ? ` · ${log.project_name}` : ''}
               {log.status === 'off_hire_requested' ? ' · off-hire requested' : ''}
               {plantHireUrgency(log) === 'overdue' ? ' · overdue' : ''}

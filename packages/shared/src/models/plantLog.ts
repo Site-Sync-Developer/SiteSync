@@ -10,6 +10,9 @@ export interface PlantLog {
   logged_by_user_id: string;
   responsible_user_id?: string;
   responsible_user_name?: string;
+  /** Hired plant only: same person as responsible_user_id, the one who calls it off hire. */
+  hire_responsible_user_id?: string;
+  hire_responsible_user_name?: string;
   name: string;
   category?: string;
   ownership: PlantOwnership;

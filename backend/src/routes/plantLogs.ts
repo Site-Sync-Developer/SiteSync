@@ -9,9 +9,17 @@ import { canUserWorkOnProject } from '../lib/projectAccess';
 import { createNotification } from '../lib/createNotification';
 import { sendMail } from '../lib/mail';
 import { publishPlantLogUpdate } from '../lib/plantLogSync';
+import { runPlantFridayOffHireReminders } from '../jobs/plantFridayOffHireReminder';
 
 const router = Router();
 router.use(authMiddleware);
+
+const RESPONSIBLE_KEYS = [
+  'hire_responsible_user_id',
+  'hireResponsibleUserId',
+  'responsible_user_id',
+  'responsibleUserId',
+];
 
 const OWNERSHIPS = new Set<PlantOwnership>(['owned', 'hired']);
 const STATUSES = new Set<PlantLogStatus>(['on_site', 'off_hire_requested', 'off_hired', 'returned']);
@@ -214,6 +222,22 @@ router.get('/', async (req: AuthedRequest, res) => {
   res.json(list.map(S.plantLog));
 });
 
+router.post('/friday-reminder', async (req: AuthedRequest, res) => {
+  if (!['admin', 'superadmin'].includes(effectiveRole(req))) {
+    return res.status(403).json({ error: 'Only an admin can send the Friday off-hire reminder' });
+  }
+  const io = req.app.get('io') as IoServer | undefined;
+  const companyId = req.userRole === 'superadmin' && !req.companyId ? undefined : req.companyId;
+  if (!companyId && req.userRole !== 'superadmin') {
+    return res.status(400).json({ error: 'Company is required' });
+  }
+  const result = await runPlantFridayOffHireReminders(prisma, io, {
+    ignoreSchedule: true,
+    companyId,
+  });
+  res.json({ ok: true, reminded: result.reminded, companies: result.companies });
+});
+
 router.post('/', async (req: AuthedRequest, res) => {
   const role = effectiveRole(req);
   if (!['staff', 'supervisor', 'admin', 'superadmin'].includes(role)) {
@@ -255,8 +279,8 @@ router.post('/', async (req: AuthedRequest, res) => {
   }
 
   let responsibleUserId: string | null = null;
-  if (hasKey(body, 'responsible_user_id', 'responsibleUserId')) {
-    const raw = rawValue(body, 'responsible_user_id', 'responsibleUserId');
+  if (hasKey(body, ...RESPONSIBLE_KEYS)) {
+    const raw = rawValue(body, ...RESPONSIBLE_KEYS);
     if (raw === null || raw === '') responsibleUserId = null;
     else {
       const id = String(raw).trim();
@@ -265,6 +289,10 @@ router.post('/', async (req: AuthedRequest, res) => {
       }
       responsibleUserId = id;
     }
+  }
+  const nextOwnership = ownership.present ? ownership.value : 'hired';
+  if (nextOwnership === 'hired' && !responsibleUserId) {
+    return res.status(400).json({ error: 'Choose who is responsible for the hire' });
   }
 
   const created = await prisma.plantLog.create({
@@ -275,7 +303,7 @@ router.post('/', async (req: AuthedRequest, res) => {
       responsibleUserId,
       name: nameRaw.value,
       category: category.present ? category.value : null,
-      ownership: ownership.present ? ownership.value : 'hired',
+      ownership: nextOwnership,
       assetTagOrSerial: asset.present ? asset.value : null,
       quantity: quantity.present ? quantity.value : 1,
       supplierName: supplier.present ? supplier.value : null,
@@ -347,17 +375,24 @@ router.put('/:id', async (req: AuthedRequest, res) => {
   if (onSiteAt.present && onSiteAt.value) data.onSiteAt = onSiteAt.value;
   if (expectedOffHireAt.present) data.expectedOffHireAt = expectedOffHireAt.value;
 
-  if (hasKey(body, 'responsible_user_id', 'responsibleUserId')) {
-    const raw = rawValue(body, 'responsible_user_id', 'responsibleUserId');
+  const nextOwnership = ownership.present ? ownership.value : existing.ownership;
+  let nextResponsibleId = existing.responsibleUserId;
+  if (hasKey(body, ...RESPONSIBLE_KEYS)) {
+    const raw = rawValue(body, ...RESPONSIBLE_KEYS);
     if (raw === null || raw === '') {
+      nextResponsibleId = null;
       if (existing.responsibleUserId) data.responsibleUser = { disconnect: true };
     } else {
       const id = String(raw).trim();
       if (!id || !(await userInCompany(existing.companyId, id))) {
         return res.status(400).json({ error: 'Invalid responsible user' });
       }
+      nextResponsibleId = id;
       data.responsibleUser = { connect: { id } };
     }
+  }
+  if (nextOwnership === 'hired' && !nextResponsibleId) {
+    return res.status(400).json({ error: 'Choose who is responsible for the hire' });
   }
 
   if (hasKey(body, 'project_id', 'projectId')) {
