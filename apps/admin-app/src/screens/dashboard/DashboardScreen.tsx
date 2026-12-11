@@ -60,7 +60,7 @@ export function DashboardScreen() {
   const isSupervisor = user?.role === 'supervisor';
   const supervisorProjects = useMemo(() => {
     if (!isSupervisor || !user?.id) return [];
-    return projects.filter((p) => p.supervisor_id === user.id);
+    return projects.filter((p) => p.supervisor_id === user.id || p.assigned_staff_id === user.id || (p.assigned_staff_ids ?? []).includes(user.id));
   }, [isSupervisor, user?.id, projects]);
 
   useEffect(() => {
@@ -103,6 +103,7 @@ export function DashboardScreen() {
     if (!isSupervisor || !selectedProject) return visibleUsers.length;
     const ids = new Set<string>();
     if (selectedProject.supervisor_id) ids.add(selectedProject.supervisor_id);
+    (selectedProject.assigned_staff_ids ?? []).forEach((id) => ids.add(id));
     if (selectedProject.assigned_staff_id) ids.add(selectedProject.assigned_staff_id);
     scopedTimesheets.forEach((t) => ids.add(t.user_id));
     return visibleUsers.filter((u) => ids.has(u.id)).length;

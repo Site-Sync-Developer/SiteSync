@@ -126,6 +126,8 @@ model Project {
   supervisor      User?   @relation("ProjectSupervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
   assignedStaffId String? @map("assigned_staff_id")
   assignedStaff   User?   @relation("ProjectAssignedStaff", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  /// All staff assigned to the project. assignedStaffId mirrors the first entry for older app builds.
+  assignedStaffIds String[] @default([]) @map("assigned_staff_ids")
   createdByUserId String? @map("created_by_user_id")
   createdBy       User?   @relation("ProjectCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
   completed       Boolean  @default(false)

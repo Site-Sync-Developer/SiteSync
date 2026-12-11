@@ -18,7 +18,9 @@ export interface Project {
   can_be_active?: boolean;
   photo_urls?: string[];
   supervisor_id?: string;
+  /** @deprecated first assigned staff; use assigned_staff_ids */
   assigned_staff_id?: string;
+  assigned_staff_ids?: string[];
   created_by_user_id?: string;
   completed?: boolean;
   completed_at?: string;

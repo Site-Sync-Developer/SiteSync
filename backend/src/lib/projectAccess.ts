@@ -1,6 +1,10 @@
 import type { Prisma, Project } from '@prisma/client';
 import { effectiveRole, type AuthedRequest } from '../middleware/auth';
 
+function isAssignedStaff(p: Project, uid: string): boolean {
+  return p.assignedStaffId === uid || (p.assignedStaffIds ?? []).includes(uid);
+}
+
 /** Prisma `where` for projects the current user may list (GET /projects). */
 export function prismaWhereVisibleProjects(req: AuthedRequest): Prisma.ProjectWhereInput {
   if (req.userRole === 'superadmin') return { deletedAt: null };
@@ -10,7 +14,11 @@ export function prismaWhereVisibleProjects(req: AuthedRequest): Prisma.ProjectWh
   return {
     companyId: req.companyId!,
     deletedAt: null,
-    OR: [{ supervisorId: req.userId! }, { assignedStaffId: req.userId! }],
+    OR: [
+      { supervisorId: req.userId! },
+      { assignedStaffId: req.userId! },
+      { assignedStaffIds: { has: req.userId! } },
+    ],
   };
 }
 
@@ -22,7 +30,7 @@ export function canViewProject(req: AuthedRequest, p: Project): boolean {
   if (effectiveRole(req) === 'admin') {
     return p.createdByUserId === uid;
   }
-  return p.supervisorId === uid || p.assignedStaffId === uid;
+  return p.supervisorId === uid || isAssignedStaff(p, uid);
 }
 
 /** PUT/DELETE /projects — only creating admin (or superadmin). */
@@ -37,5 +45,5 @@ export function canAdminMutateProject(req: AuthedRequest, p: Project): boolean {
  * Admins impersonating / posting on behalf should still pass the target user's id check.
  */
 export function canUserWorkOnProject(userId: string, p: Project): boolean {
-  return p.supervisorId === userId || p.assignedStaffId === userId;
+  return p.supervisorId === userId || isAssignedStaff(p, userId);
 }

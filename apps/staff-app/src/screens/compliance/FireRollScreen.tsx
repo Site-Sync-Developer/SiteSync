@@ -69,6 +69,7 @@ export function FireRollScreen() {
   const rosterUsers = useMemo(() => {
     if (!selectedProject) return [];
     const ids = new Set<string>();
+    (selectedProject.assigned_staff_ids ?? []).forEach((id) => ids.add(id));
     if (selectedProject.assigned_staff_id) ids.add(selectedProject.assigned_staff_id);
     if (selectedProject.supervisor_id) ids.add(selectedProject.supervisor_id);
     timesheets

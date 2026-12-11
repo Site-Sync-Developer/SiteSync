@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import {
   projectsService,
@@ -10,14 +10,21 @@ import {
 import type { Project } from '@sitesync/shared';
 
 export function SupervisorProjectSelectScreen() {
-  const { user } = useAuthContext();
+  const { user, logout } = useAuthContext();
   const [savingId, setSavingId] = useState<string | null>(null);
-  const { data: projects = [], isLoading } = useQuery({
+  const { data: projects = [], isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['projects'],
     queryFn: () => projectsService.getAll(),
+    // Poll so a new assignment shows up without the supervisor having to do anything.
+    refetchInterval: 10_000,
   });
 
-  const assignedProjects = projects.filter((p: Project) => p.supervisor_id === user?.id);
+  const assignedProjects = projects.filter(
+    (p: Project) =>
+      p.supervisor_id === user?.id ||
+      p.assigned_staff_id === user?.id ||
+      (p.assigned_staff_ids ?? []).includes(user?.id ?? '')
+  );
 
   const selectProject = async (projectId: string) => {
     try {
@@ -48,6 +55,7 @@ export function SupervisorProjectSelectScreen() {
       </Text>
       <FlatList
         data={assignedProjects}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor="#4a026f" />}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
@@ -69,6 +77,12 @@ export function SupervisorProjectSelectScreen() {
           );
         }}
       />
+      <TouchableOpacity style={styles.refreshBtn} onPress={() => void refetch()} disabled={isRefetching}>
+        <Text style={styles.refreshText}>{isRefetching ? 'Refreshing…' : 'Refresh'}</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.signOutBtn} onPress={() => void logout()}>
+        <Text style={styles.signOutText}>Sign out</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -91,5 +105,9 @@ const styles = StyleSheet.create({
   projectName: { fontSize: 15, fontWeight: '700', color: '#4a026f' },
   projectMeta: { marginTop: 4, color: '#707173', fontSize: 12 },
   projectSpinner: { marginTop: 8, alignSelf: 'flex-start' },
+  refreshBtn: { marginTop: 8, backgroundColor: '#4a026f', borderRadius: 10, padding: 14, alignItems: 'center' },
+  refreshText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  signOutBtn: { marginTop: 10, marginBottom: 16, borderRadius: 10, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#c62828' },
+  signOutText: { color: '#c62828', fontWeight: '700', fontSize: 15 },
   emptyText: { color: '#707173', fontSize: 14, textAlign: 'center', marginTop: 24 },
 });

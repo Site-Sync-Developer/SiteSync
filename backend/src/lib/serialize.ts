@@ -75,6 +75,9 @@ export function project(p: Project) {
     photo_urls: p.photoUrls ?? [],
     supervisor_id: p.supervisorId ?? undefined,
     assigned_staff_id: p.assignedStaffId ?? undefined,
+    assigned_staff_ids: Array.from(
+      new Set([...(p.assignedStaffIds ?? []), ...(p.assignedStaffId ? [p.assignedStaffId] : [])])
+    ),
     created_by_user_id: p.createdByUserId ?? undefined,
     completed: p.completed,
     completed_at: p.completedAt?.toISOString(),

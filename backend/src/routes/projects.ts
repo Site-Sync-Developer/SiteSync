@@ -44,7 +44,7 @@ async function assertProjectAccess(req: AuthedRequest, projectId: string) {
 
 async function notifyProjectAssignment(
   req: AuthedRequest,
-  params: { projectName: string; staffUserId?: string | null; supervisorUserId?: string | null }
+  params: { projectName: string; staffUserIds?: string[]; supervisorUserId?: string | null }
 ) {
   const io = req.app.get('io') as IoServer | undefined;
   const actor = await prisma.user.findUnique({
@@ -55,7 +55,7 @@ async function notifyProjectAssignment(
     `${actor?.firstName ?? ''} ${actor?.lastName ?? ''}`.trim() || actor?.email || 'An admin';
 
   const targets = new Set<string>();
-  if (params.staffUserId) targets.add(params.staffUserId);
+  (params.staffUserIds ?? []).forEach((id) => targets.add(id));
   if (params.supervisorUserId) targets.add(params.supervisorUserId);
   targets.delete(req.userId!);
 
@@ -91,6 +91,28 @@ async function resolveAssignedUser(
     return { ok: false, error: `User must have role: ${need}` };
   }
   return { ok: true, id: u.id };
+}
+
+/** Reads the requested staff list: `assigned_staff_ids` (array) or legacy single `assigned_staff_id`. undefined = not provided. */
+function parseStaffIds(body: Record<string, any>): string[] | undefined {
+  const arr = body.assigned_staff_ids ?? body.assignedStaffIds;
+  if (Array.isArray(arr)) return Array.from(new Set(arr.map(String).filter(Boolean)));
+  const single = body.assigned_staff_id ?? body.assignedStaffId;
+  if (single === undefined) return undefined;
+  return single === null || single === '' ? [] : [String(single)];
+}
+
+async function resolveStaffIds(
+  companyId: string,
+  ids: string[]
+): Promise<{ ok: true; ids: string[] } | { ok: false; error: string }> {
+  const out: string[] = [];
+  for (const id of ids) {
+    const r = await resolveAssignedUser(companyId, id, ['staff', 'supervisor']);
+    if (!r.ok) return r;
+    if (r.id) out.push(r.id);
+  }
+  return { ok: true, ids: out };
 }
 
 router.get('/', async (req: AuthedRequest, res) => {
@@ -176,12 +198,11 @@ router.post('/', async (req: AuthedRequest, res) => {
         : undefined;
 
   const supervisorRaw = body.supervisor_id ?? body.supervisorId;
-  const staffRaw = body.assigned_staff_id ?? body.assignedStaffId;
   const sup = await resolveAssignedUser(companyId, supervisorRaw, ['supervisor']);
   if (!sup.ok) return res.status(400).json({ error: sup.error });
-  const stf = await resolveAssignedUser(companyId, staffRaw, ['staff', 'supervisor']);
+  const stf = await resolveStaffIds(companyId, parseStaffIds(body) ?? []);
   if (!stf.ok) return res.status(400).json({ error: stf.error });
-  if (sup.id && stf.id && sup.id === stf.id) {
+  if (sup.id && stf.ids.includes(sup.id)) {
     return res.status(400).json({ error: 'Supervisor and assigned staff must be different users' });
   }
 
@@ -205,7 +226,8 @@ router.post('/', async (req: AuthedRequest, res) => {
       startDate: startDate && !Number.isNaN(startDate.getTime()) ? startDate : null,
       photoUrls,
       supervisorId: sup.id,
-      assignedStaffId: stf.id,
+      assignedStaffId: stf.ids[0] ?? null,
+      assignedStaffIds: stf.ids,
     },
     });
   } catch (err) {
@@ -216,7 +238,7 @@ router.post('/', async (req: AuthedRequest, res) => {
   }
   await notifyProjectAssignment(req, {
     projectName: p.name,
-    staffUserId: p.assignedStaffId,
+    staffUserIds: p.assignedStaffIds,
     supervisorUserId: p.supervisorId,
   });
 
@@ -282,7 +304,7 @@ router.put('/:id', async (req: AuthedRequest, res) => {
 
   const companyId = existing.companyId;
   let supervisorIdUpdate: string | null | undefined;
-  let assignedStaffIdUpdate: string | null | undefined;
+  let assignedStaffIdsUpdate: string[] | undefined;
   if (body.supervisor_id !== undefined || body.supervisorId !== undefined) {
     const sup = await resolveAssignedUser(
       companyId,
@@ -292,20 +314,19 @@ router.put('/:id', async (req: AuthedRequest, res) => {
     if (!sup.ok) return res.status(400).json({ error: sup.error });
     supervisorIdUpdate = sup.id;
   }
-  if (body.assigned_staff_id !== undefined || body.assignedStaffId !== undefined) {
-    const stf = await resolveAssignedUser(
-      companyId,
-      body.assigned_staff_id ?? body.assignedStaffId,
-      ['staff', 'supervisor']
-    );
+  const requestedStaff = parseStaffIds(body);
+  if (requestedStaff !== undefined) {
+    const stf = await resolveStaffIds(companyId, requestedStaff);
     if (!stf.ok) return res.status(400).json({ error: stf.error });
-    assignedStaffIdUpdate = stf.id;
+    assignedStaffIdsUpdate = stf.ids;
   }
   const nextSupervisorId =
     supervisorIdUpdate !== undefined ? supervisorIdUpdate : existing.supervisorId;
-  const nextStaffId =
-    assignedStaffIdUpdate !== undefined ? assignedStaffIdUpdate : existing.assignedStaffId;
-  if (nextSupervisorId && nextStaffId && nextSupervisorId === nextStaffId) {
+  const existingStaffIds = Array.from(
+    new Set([...(existing.assignedStaffIds ?? []), ...(existing.assignedStaffId ? [existing.assignedStaffId] : [])])
+  );
+  const nextStaffIds = assignedStaffIdsUpdate !== undefined ? assignedStaffIdsUpdate : existingStaffIds;
+  if (nextSupervisorId && nextStaffIds.includes(nextSupervisorId)) {
     return res.status(400).json({ error: 'Supervisor and assigned staff must be different users' });
   }
 
@@ -330,7 +351,10 @@ router.put('/:id', async (req: AuthedRequest, res) => {
       }),
       ...(photoUrls !== undefined && { photoUrls }),
       ...(supervisorIdUpdate !== undefined && { supervisorId: supervisorIdUpdate }),
-      ...(assignedStaffIdUpdate !== undefined && { assignedStaffId: assignedStaffIdUpdate }),
+      ...(assignedStaffIdsUpdate !== undefined && {
+        assignedStaffIds: assignedStaffIdsUpdate,
+        assignedStaffId: assignedStaffIdsUpdate[0] ?? null,
+      }),
     },
     });
   } catch (err) {
@@ -339,10 +363,11 @@ router.put('/:id', async (req: AuthedRequest, res) => {
     }
     throw err;
   }
-  const shouldNotifyStaff =
-    assignedStaffIdUpdate !== undefined &&
-    p.assignedStaffId != null &&
-    p.assignedStaffId !== existing.assignedStaffId;
+  const addedStaffIds =
+    assignedStaffIdsUpdate !== undefined
+      ? assignedStaffIdsUpdate.filter((id) => !existingStaffIds.includes(id))
+      : [];
+  const shouldNotifyStaff = addedStaffIds.length > 0;
   const shouldNotifySupervisor =
     supervisorIdUpdate !== undefined &&
     p.supervisorId != null &&
@@ -350,14 +375,14 @@ router.put('/:id', async (req: AuthedRequest, res) => {
   if (shouldNotifyStaff || shouldNotifySupervisor) {
     await notifyProjectAssignment(req, {
       projectName: p.name,
-      staffUserId: shouldNotifyStaff ? p.assignedStaffId : null,
+      staffUserIds: addedStaffIds,
       supervisorUserId: shouldNotifySupervisor ? p.supervisorId : null,
     });
   }
 
   // Ensure newly assigned users are participants in the project group chat.
   const newAssignees = [
-    shouldNotifyStaff ? p.assignedStaffId : null,
+    ...addedStaffIds,
     shouldNotifySupervisor ? p.supervisorId : null,
   ].filter((id): id is string => id != null);
 

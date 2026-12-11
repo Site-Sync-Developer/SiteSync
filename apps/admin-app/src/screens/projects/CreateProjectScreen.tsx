@@ -136,7 +136,7 @@ export function CreateProjectScreen() {
   const [startDate, setStartDate] = useState('');
   const [photoUris, setPhotoUris] = useState<string[]>([]);
   const [supervisorId, setSupervisorId] = useState<string | null>(null);
-  const [assignedStaffId, setAssignedStaffId] = useState<string | null>(null);
+  const [assignedStaffIds, setAssignedStaffIds] = useState<string[]>([]);
 
   const [addressSuggestions, setAddressSuggestions] = useState<MapboxSuggestion[]>([]);
   const [addressSearchLoading, setAddressSearchLoading] = useState(false);
@@ -199,7 +199,10 @@ export function CreateProjectScreen() {
     setStartDate(editingProject.start_date ? formatYYYYMMDD(new Date(editingProject.start_date)) : '');
     setPhotoUris(editingProject.photo_urls ?? []);
     setSupervisorId(editingProject.supervisor_id ?? null);
-    setAssignedStaffId(editingProject.assigned_staff_id ?? null);
+    setAssignedStaffIds(
+      editingProject.assigned_staff_ids ??
+        (editingProject.assigned_staff_id ? [editingProject.assigned_staff_id] : [])
+    );
   }, [editingProject]);
 
   const formValid = useMemo(() => {
@@ -306,7 +309,7 @@ export function CreateProjectScreen() {
         photo_urls: urls,
         created_by_user_id: user?.id,
         supervisor_id: supervisorId ?? null,
-        assigned_staff_id: assignedStaffId ?? null,
+        assigned_staff_ids: assignedStaffIds,
       };
       return isEditMode && editingProjectId
         ? projectsService.update(editingProjectId, payload)
@@ -350,7 +353,9 @@ export function CreateProjectScreen() {
   };
 
   const selectedSupervisor = supervisors.find((u) => u.id === supervisorId);
-  const selectedStaff = staffAssignable.find((u) => u.id === assignedStaffId);
+  const selectedStaff = staffAssignable.filter((u) => assignedStaffIds.includes(u.id));
+  const toggleStaff = (id: string) =>
+    setAssignedStaffIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -389,7 +394,7 @@ export function CreateProjectScreen() {
 
       <Text style={styles.label}>Assigned staff</Text>
       <Text style={styles.hint}>
-        Optional — users with role Staff or Supervisor in your company (inactive users are hidden).
+        Optional — select one or more. Users with role Staff or Supervisor in your company (inactive users are hidden).
       </Text>
       <TouchableOpacity
         style={styles.selectBtn}
@@ -397,9 +402,11 @@ export function CreateProjectScreen() {
         disabled={usersLoading}
       >
         <Text style={styles.selectBtnText}>
-          {selectedStaff
-            ? `${userLabel(selectedStaff)} (${selectedStaff.role})`
-            : 'None — tap to assign'}
+          {selectedStaff.length === 0
+            ? 'None — tap to assign'
+            : selectedStaff.length <= 2
+              ? selectedStaff.map((u) => userLabel(u)).join(', ')
+              : `${selectedStaff.length} staff assigned`}
         </Text>
       </TouchableOpacity>
 
@@ -638,14 +645,11 @@ export function CreateProjectScreen() {
           <View style={styles.modalCard} pointerEvents="box-none">
             <Text style={styles.modalTitle}>Assigned staff</Text>
             <FlatList
-              data={[
-                { id: '__none__', label: 'None', role: '' },
-                ...staffAssignable.map((u) => ({
-                  id: u.id,
-                  label: userLabel(u),
-                  role: u.role,
-                })),
-              ]}
+              data={staffAssignable.map((u) => ({
+                id: u.id,
+                label: userLabel(u),
+                role: u.role,
+              }))}
               keyExtractor={(item) => item.id}
               ListEmptyComponent={
                 <Text style={styles.modalEmpty}>
@@ -656,17 +660,20 @@ export function CreateProjectScreen() {
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalRow}
-                  onPress={() => {
-                    setAssignedStaffId(item.id === '__none__' ? null : item.id);
-                    setStaffModalOpen(false);
-                  }}
+                  onPress={() => toggleStaff(item.id)}
                 >
                   <Text style={styles.modalRowText}>
-                    {item.id === '__none__' ? item.label : `${item.label} (${item.role})`}
+                    {assignedStaffIds.includes(item.id) ? '✓  ' : '☐  '}
+                    {`${item.label} (${item.role})`}
                   </Text>
                 </TouchableOpacity>
               )}
             />
+            <TouchableOpacity style={styles.modalDoneBtn} onPress={() => setStaffModalOpen(false)}>
+              <Text style={styles.modalDoneBtnText}>
+                Done{assignedStaffIds.length ? ` (${assignedStaffIds.length})` : ''}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -677,6 +684,14 @@ export function CreateProjectScreen() {
 const styles = StyleSheet.create({
   container: { backgroundColor: '#f5f5f5', padding: 20, paddingBottom: 40 },
   label: { fontSize: 14, fontWeight: '600', color: '#4a026f', marginBottom: 6 },
+  modalDoneBtn: {
+    marginTop: 10,
+    backgroundColor: '#4a026f',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  modalDoneBtnText: { color: '#fff', fontWeight: '700' },
   hint: { fontSize: 12, color: '#897c98', marginBottom: 8, marginTop: -8 },
   statusHint: { fontSize: 13, color: '#2e7d32', marginBottom: 12, marginTop: -12 },
   warnText: { fontSize: 13, color: '#c62828', marginBottom: 12, marginTop: -12 },
