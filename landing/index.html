@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- SiteSync landing page v3.4 – 11 Dec 2026: 26s video preview embedded; whole site "Coming soon"; store badges non-clickable; launch waitlist (Supabase public.sitesync_waitlist) -->
+<!-- SiteSync landing page v3.5 – 11 Dec 2026: true 3:4 iPad screens; /privacy page; larger nav logo; 26s video preview embedded; whole site "Coming soon"; store badges non-clickable; launch waitlist (Supabase public.sitesync_waitlist) -->
 <html lang="en-GB" class="no-js">
 <head>
 <meta charset="utf-8">
@@ -224,7 +224,7 @@ a{color:var(--brand)}
 .skip{position:absolute;left:-999px;top:8px;background:#fff;padding:8px 14px;border-radius:8px;z-index:50}
 .skip:focus{left:8px}
 .wrap{width:min(1160px,100% - 40px);margin-inline:auto}
-section{padding:88px 0;scroll-margin-top:64px}
+section{padding:88px 0;scroll-margin-top:76px}
 h1,h2,h3{line-height:1.15;margin:0 0 .5em;letter-spacing:-.02em}
 h2{font-size:clamp(1.8rem,3.2vw,2.6rem)}
 h3{font-size:1.15rem}
@@ -234,7 +234,9 @@ h3{font-size:1.15rem}
 .src{display:inline-block;font-size:.75rem;color:var(--muted);margin-top:10px}
 /* nav */
 .nav{position:sticky;top:0;z-index:20;background:rgba(74,2,110,.96);backdrop-filter:blur(8px)}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:76px;gap:16px}
+.nav .logo{font-size:1.5rem;gap:12px;letter-spacing:-.01em;flex-shrink:0}
+.nav .logo img{width:48px;height:48px;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 .logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:1.15rem}
 .logo img{width:32px;height:32px;border-radius:8px}
 .nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0}
@@ -357,10 +359,10 @@ td .no{color:#a59bad}
 .shots img{border-radius:22px;border:6px solid #2d2236;background:#2d2236}
 .shots figcaption{font-size:.86rem;color:#b9aac6;text-align:center;margin-top:10px}
 .shots img{width:100%;height:auto}
-.shots.ipad{grid-template-columns:repeat(2,minmax(0,250px));justify-content:start;gap:32px}
+.shots.ipad{grid-template-columns:repeat(2,minmax(0,380px));justify-content:center;gap:40px}
 .shots.ipad figure{display:flex;flex-direction:column;align-items:center}
-.shots.ipad .bezel{display:block;width:100%;padding:10px;border-radius:32px;background:#120d16;box-shadow:0 0 0 1px #3a2e44,0 18px 40px rgba(0,0,0,.45)}
-.shots.ipad img{width:100%;height:auto;object-fit:contain;border:0;border-radius:22px;background:#120d16}
+.shots.ipad .bezel{display:block;width:100%;aspect-ratio:auto;padding:16px;border-radius:30px;background:#120d16;box-shadow:0 0 0 1px #3a2e44,0 18px 40px rgba(0,0,0,.45)}
+.shots.ipad img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:contain;border:0;border-radius:12px;background:#f4f4f4}
 /* download */
 .dl{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px}
 .dl .card{display:flex;gap:22px;align-items:center}
@@ -488,9 +490,13 @@ footer .logo{font-size:1rem}
  .phone img{border-radius:22px}
  .phone.p1{left:0;top:50px}.phone.p2{right:0}
  .shots{grid-template-columns:repeat(5,72%)}
- .shots.ipad{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:16px}
- .shots.ipad .bezel{padding:7px;border-radius:26px}
- .shots.ipad img{border-radius:19px}
+ .shots.ipad{grid-template-columns:minmax(0,320px);justify-content:center;overflow:visible;gap:28px}
+ .shots.ipad .bezel{padding:8px;border-radius:18px}
+ .shots.ipad img{border-radius:7px}
+ .nav .wrap{height:64px}
+ .nav .logo{font-size:1.3rem;gap:10px}
+ .nav .logo img{width:40px;height:40px;border-radius:10px}
+ section{scroll-margin-top:64px}
  .timeline::before{left:21px}
  .timeline li{padding-left:64px}
  .dot{width:44px;height:44px}
@@ -591,7 +597,7 @@ footer .logo{font-size:1rem}
      <button class="btn btn-gold" type="submit">Notify me</button>
     </div>
     <p class="form-status" id="notify-status" role="status" aria-live="polite"></p>
-    <p class="notify-fine">One email when we launch. No spam. See our <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">privacy policy</a>.</p>
+    <p class="notify-fine">One email when we launch. No spam. See our <a href="/privacy">privacy policy</a>.</p>
    </form>
    <div class="cta">
     <a class="btn btn-light" href="#contact">Request a demo</a>
@@ -685,7 +691,7 @@ footer .logo{font-size:1rem}
   <div class="center reveal">
    <span class="eyebrow">Job control · Coming soon</span>
    <h2>Coming soon: run the whole job, not just the clock</h2>
-   <p class="lead">Works lists, variations, plant, materials and fleet are coming to SiteSync, alongside sign-in and timesheets, so the site team and the office can work from the same live information on every job.</p>
+   <p class="lead">Works lists, variations, plant, materials, fleet and costings are coming to SiteSync, alongside sign-in and timesheets, so the site team and the office can work from the same live information on every job.</p>
    <p class="soon-note"><span class="soon-tag" style="margin:0">Coming soon</span><span>These modules are still in development. <a href="#contact">Get in touch</a> to hear when they launch.</span></p>
   </div>
   <div class="modules">
@@ -742,7 +748,17 @@ footer .logo{font-size:1rem}
      <li>A <strong>Nearby fuel stations finder</strong>, so drivers can find UK fuel stations near them from inside the app.</li>
     </ul>
    </div>
-   <div class="module reveal d1">
+   <div class="module reveal d1" id="costings">
+    <div class="mod-head"><div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M12 10h2M16 10h0M8 14h2M12 14h2M8 18h2M12 18h2"/><path d="M16 14v4"/></svg></div><div><span class="pill soon">Coming soon</span><span class="pill">Admin</span><h3>Costings</h3></div></div>
+    <p>Live job costings, so you will see what each job is really costing while the work is still going on.</p>
+    <ul class="ticks">
+     <li>Labour, materials and plant costs tracked against each job’s budget.</li>
+     <li>Labour costs built from the hours your team clocks on site.</li>
+     <li>Budget against actual spend at a glance, job by job.</li>
+     <li>Spot overspend early, before it eats into your margin.</li>
+    </ul>
+   </div>
+   <div class="module reveal" style="grid-column:1/-1">
     <div class="mod-head"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2"/><path d="M21 4v5h-5M3 20v-5h5"/></svg></div><div><span class="pill soon">Coming soon</span><span class="pill">Staff</span><span class="pill">Admin</span><h3>Real-time live sync &amp; office integration</h3></div></div>
     <p>Site and office will see the same picture at the same moment.</p>
     <ul class="ticks">
@@ -912,8 +928,8 @@ footer .logo{font-size:1rem}
   </div>
   <h3 class="row-title">On iPad</h3>
   <div class="shots ipad reveal">
-   <figure><span class="bezel"><img loading="lazy" width="555" height="1200" src="assets/sitesync_staff_ipad3.jpg" alt="SiteSync Staff on iPad showing Incidents and Export timesheets tiles"></span><figcaption>Staff: Incidents &amp; export timesheets (PDF / CSV)</figcaption></figure>
-   <figure><span class="bezel"><img loading="lazy" width="555" height="1200" src="assets/sitesync_admin_ipad2.jpg" alt="SiteSync Admin dashboard on iPad"></span><figcaption>Admin: dashboard</figcaption></figure>
+   <figure><span class="bezel"><img loading="lazy" width="1536" height="2048" src="assets/sitesync_staff_ipad_home.jpg" alt="SiteSync Staff home screen on an iPad-size 3:4 display with Sign in / out, Timesheets, Toolbox Talk, Job completions, Incidents and Export timesheets tiles"></span><figcaption>Staff: home &amp; quick access</figcaption></figure>
+   <figure><span class="bezel"><img loading="lazy" width="1536" height="2048" src="assets/sitesync_admin_ipad_home.jpg" alt="SiteSync Admin dashboard on an iPad-size 3:4 display with users, projects, Live Jobs and quick access tiles"></span><figcaption>Admin: dashboard &amp; Live Jobs</figcaption></figure>
   </div>
  </div>
 </section>
@@ -955,7 +971,7 @@ footer .logo{font-size:1rem}
    <details class="reveal"><summary>How do my staff get access?</summary><div class="ans"><p>SiteSync is invitation-based. Staff create their account with an invitation code or complete an invitation by link or code. In SiteSync Admin you can complete an invitation, request an invitation code by email, or view registration info for new admins.</p></div></details>
    <details class="reveal"><summary>Which app do I need, Staff or Admin?</summary><div class="ans"><p>Workers on site use SiteSync Staff. Site managers and company administrators use SiteSync Admin. See the <a href="#compare">Staff vs Admin comparison</a>.</p></div></details>
    <details class="reveal"><summary>When and where will SiteSync be available?</summary><div class="ans"><p>SiteSync is coming soon to the UK App Store and Google Play, in English. <a href="#contact">Register your interest</a> to hear when it launches.</p></div></details>
-   <details class="reveal"><summary>What data do the apps collect?</summary><div class="ans"><p>See <a href="#privacy">Privacy &amp; data</a> above for each app’s App Store privacy declarations, and read the full <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">SiteSync privacy policy</a>.</p></div></details>
+   <details class="reveal"><summary>What data do the apps collect?</summary><div class="ans"><p>See <a href="#privacy">Privacy &amp; data</a> above for each app’s App Store privacy declarations, and read the full <a href="/privacy">SiteSync privacy policy</a>.</p></div></details>
   </div>
  </div>
 </section>
@@ -985,7 +1001,7 @@ footer .logo{font-size:1rem}
     <select id="f-topic" name="topic"><option>A demo of SiteSync</option><option>Setting up my company</option><option>Works lists &amp; variations</option><option>Plant, materials, fleet &amp; fuel</option><option>Tickets &amp; compliance</option><option>The Android version</option><option>Something else</option></select></div>
    <div class="full"><label for="f-msg">Message</label><textarea id="f-msg" name="message" placeholder="Tell us about your team and sites"></textarea></div>
    <div class="full"><button class="btn btn-brand" type="submit">Register my interest</button></div>
-   <p class="hint full">We’ll add you to the SiteSync launch list and email you when it’s ready. See our <a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">privacy policy</a>.</p>
+   <p class="hint full">We’ll add you to the SiteSync launch list and email you when it’s ready. See our <a href="/privacy">privacy policy</a>.</p>
    <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
    <p class="mailto-fallback full">Prefer email? Write to us at <a id="mailto-fallback" href="mailto:tom@staff4dshiregroup.com?subject=SiteSync%20enquiry">tom@staff4dshiregroup.com</a>.</p>
   </form>
@@ -996,7 +1012,7 @@ footer .logo{font-size:1rem}
 <footer>
  <div class="wrap">
   <a class="logo" href="#top"><img src="assets/sitesync_staff_icon.jpg" alt="">SiteSync</a>
-  <div class="foot-links"><span>© 2026 Staff4Dshire Properties Ltd</span><a href="https://sitesync.uk">sitesync.uk</a><a href="https://app.termly.io/policy-viewer/policy.html?policyUUID=048a4cbb-fa7f-4373-b01a-d2d3e304451a">Privacy policy</a><a href="#contact">Contact</a></div>
+  <div class="foot-links"><span>© 2026 Staff4Dshire Properties Ltd</span><a href="https://sitesync.uk">sitesync.uk</a><a href="/privacy">Privacy policy</a><a href="#contact">Contact</a></div>
  </div>
 </footer>
 
