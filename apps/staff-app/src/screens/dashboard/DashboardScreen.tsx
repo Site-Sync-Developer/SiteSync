@@ -11,12 +11,15 @@ import {
   setStoredActiveProjectId,
   projectsService,
   jobCompletionsService,
+  plantLogsService,
+  plantHireUrgency,
 } from '@sitesync/shared';
 import { timesheetsService } from '@sitesync/shared';
 import type { TimeEntry } from '@sitesync/shared';
 import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'DashboardHome'>;
+type StaffMenuRoute = Exclude<keyof StaffDashboardStackParamList, 'JobCompletionSubmit'>;
 
 export function DashboardScreen() {
   const { user } = useAuthContext();
@@ -38,6 +41,10 @@ export function DashboardScreen() {
     queryKey: ['job-completions'],
     queryFn: () => jobCompletionsService.getAll(),
     enabled: isSupervisor,
+  });
+  const { data: plantLogs = [] } = useQuery({
+    queryKey: ['plant-logs', 'home'],
+    queryFn: () => plantLogsService.list(),
   });
 
   const supervisorProjects = useMemo(() => {
@@ -101,12 +108,18 @@ export function DashboardScreen() {
     () => scopedCompletions.filter((c) => c.status === 'pending').length,
     [scopedCompletions]
   );
+  const plantOnJob = useMemo(() => {
+    if (!isSupervisor || !activeProjectId) return plantLogs;
+    return plantLogs.filter((log) => log.project_id === activeProjectId);
+  }, [isSupervisor, activeProjectId, plantLogs]);
+  const overduePlant = plantOnJob.filter((log) => plantHireUrgency(log) === 'overdue').length;
+  const dueSoonPlant = plantOnJob.filter((log) => plantHireUrgency(log) === 'due_soon').length;
 
   const menuItems: {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
-    route: keyof StaffDashboardStackParamList;
+    route: StaffMenuRoute;
   }[] = [
     {
       title: 'Sign in / out',
@@ -131,6 +144,17 @@ export function DashboardScreen() {
       subtitle: isSupervisor ? 'Approve pending submissions' : 'Submit work done',
       icon: 'construct-outline',
       route: 'Jobs',
+    },
+    {
+      title: 'Plant log',
+      subtitle:
+        overduePlant > 0
+          ? `${overduePlant} hired plant overdue off-hire`
+          : dueSoonPlant > 0
+            ? `${dueSoonPlant} due off-hire soon`
+            : 'Kit on your jobs',
+      icon: 'cube-outline',
+      route: 'PlantLog',
     },
     { title: 'Incidents', subtitle: 'Report an issue', icon: 'warning-outline', route: 'Incidents' },
     { title: 'Export timesheets', subtitle: 'PDF / CSV', icon: 'download-outline', route: 'TimesheetExport' },
@@ -189,6 +213,16 @@ export function DashboardScreen() {
           </View>
         </View>
       )}
+
+      {overduePlant > 0 || dueSoonPlant > 0 ? (
+        <Pressable style={styles.plantBanner} onPress={() => navigation.navigate('PlantLog')}>
+          <Text style={styles.plantBannerText}>
+            {overduePlant > 0
+              ? `${overduePlant} hired plant overdue — request off-hire before another day is charged`
+              : `${dueSoonPlant} hired plant due off-hire in the next two days`}
+          </Text>
+        </Pressable>
+      ) : null}
 
       <Text style={styles.sectionTitle}>Quick access</Text>
       <View style={styles.quickGrid}>
@@ -280,6 +314,15 @@ const styles = StyleSheet.create({
     color: '#4a026f',
     marginBottom: 12,
   },
+  plantBanner: {
+    backgroundColor: '#fff5f5',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e57373',
+    padding: 12,
+    marginBottom: 16,
+  },
+  plantBannerText: { color: '#b71c1c', fontWeight: '700', fontSize: 13, lineHeight: 18 },
   quickGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

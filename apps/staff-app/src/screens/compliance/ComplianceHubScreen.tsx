@@ -12,7 +12,7 @@ const items: {
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
-  route: keyof StaffDashboardStackParamList;
+  route: Exclude<keyof StaffDashboardStackParamList, 'JobCompletionSubmit' | 'PlantLog'>;
   roles?: Array<'admin' | 'supervisor'>;
 }[] = [
   {

@@ -2,8 +2,8 @@ import React, { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
-import { getStoredToken } from '../utils/storage';
-import { initSocket, disconnectSocket } from '../socket/socketClient';
+import { getStoredActiveCompanyId, getStoredToken } from '../utils/storage';
+import { getSocket, initSocket, disconnectSocket } from '../socket/socketClient';
 
 /**
  * Owns the app-wide socket connection and keeps React Query caches fresh from socket events,
@@ -29,9 +29,17 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     };
     const refreshNotifications = () =>
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    const refreshPlantLogs = () =>
+      void queryClient.invalidateQueries({ queryKey: ['plant-logs'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
+      refreshPlantLogs();
+    };
+    const joinActiveCompany = () => {
+      void getStoredActiveCompanyId().then((companyId) => {
+        if (companyId) getSocket()?.emit('join-company', companyId);
+      });
     };
 
     getStoredToken().then((token) => {
@@ -40,8 +48,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
       socket.on('new-message', refreshChat);
       socket.on('new-notification', refreshNotifications);
+      socket.on('plant_log:updated', refreshPlantLogs);
       // After a (re)connect, catch up on anything missed while offline.
-      socket.on('connect', refreshAll);
+      const onConnect = () => {
+        refreshAll();
+        joinActiveCompany();
+      };
+      socket.on('connect', onConnect);
+      if (socket.connected) onConnect();
 
       // Mobile OSes drop sockets in the background: reconnect and catch up on resume.
       const sub = AppState.addEventListener('change', (state) => {
@@ -53,7 +67,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       detach = () => {
         socket.off('new-message', refreshChat);
         socket.off('new-notification', refreshNotifications);
-        socket.off('connect', refreshAll);
+        socket.off('plant_log:updated', refreshPlantLogs);
+        socket.off('connect', onConnect);
         sub.remove();
       };
     });

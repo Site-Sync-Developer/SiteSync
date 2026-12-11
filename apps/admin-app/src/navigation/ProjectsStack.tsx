@@ -2,10 +2,12 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ProjectsScreen } from '../screens/projects/ProjectsScreen';
 import { CreateProjectScreen } from '../screens/projects/CreateProjectScreen';
+import { PlantLogScreen } from '../screens/plant/PlantLogScreen';
 
 export type ProjectsStackParamList = {
   ProjectsList: undefined;
   CreateProject: { projectId?: string } | undefined;
+  PlantLog: { projectId?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<ProjectsStackParamList>();
@@ -23,6 +25,7 @@ export function ProjectsStack() {
         component={ProjectsScreen}
         options={{ title: 'Projects' }}
       />
+      <Stack.Screen name="PlantLog" component={PlantLogScreen} options={{ title: 'Plant log' }} />
       <Stack.Screen
         name="CreateProject"
         component={CreateProjectScreen}

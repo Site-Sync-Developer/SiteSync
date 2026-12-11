@@ -25,6 +25,12 @@ export function getSocket(): Socket | null {
   return socket;
 }
 
+/** Join the company room that receives `plant_log:updated`. */
+export function joinCompanyRoom(companyId: string): void {
+  if (!companyId) return;
+  socket?.emit('join-company', companyId);
+}
+
 export function disconnectSocket(): void {
   if (socket) {
     socket.disconnect();

@@ -31,3 +31,5 @@ export type {
 export { pushService } from './pushService';
 export { trashService } from './trashService';
 export type { TrashData, TrashProject, TrashUser } from './trashService';
+export { plantLogsService } from './plantLogsService';
+export type { PlantLogListParams, PlantLogWrite } from './plantLogsService';

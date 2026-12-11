@@ -7,7 +7,7 @@ process.on('unhandledRejection', (reason) => {
 process.on('uncaughtException', (err) => {
   console.error('Uncaught exception (recovered):', err.message);
 });
-import { Server } from 'socket.io';
+import { Server, type Socket } from 'socket.io';
 import { createApp } from './app';
 import { corsOrigin } from './corsConfig';
 import { verifyToken } from './middleware/auth';
@@ -42,12 +42,52 @@ io.use((socket, next) => {
   }
 });
 
+async function joinUserCompanyRooms(socket: Socket, userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isActive: true, companyId: true, memberships: { select: { companyId: true } } },
+  });
+  if (!user?.isActive) return;
+  if (user.companyId) socket.join(`company:${user.companyId}`);
+  for (const membership of user.memberships) {
+    socket.join(`company:${membership.companyId}`);
+  }
+}
+
+async function authorizeCompanyRoom(socket: Socket, userId: string, companyId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      role: true,
+      isActive: true,
+      companyId: true,
+      memberships: { where: { companyId }, select: { companyId: true } },
+    },
+  });
+  if (!user?.isActive) return;
+  if (user.role === 'superadmin') {
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { id: true } });
+    if (!company) return;
+    socket.join(`company:${companyId}`);
+    return;
+  }
+  if (user.companyId === companyId || user.memberships.length > 0) {
+    socket.join(`company:${companyId}`);
+  }
+}
+
 io.on('connection', (socket) => {
   const userId = (socket.data as { userId: string }).userId;
   socket.join(`user:${userId}`);
+  void joinUserCompanyRooms(socket, userId);
 
   socket.on('join-user-room', (uid: string) => {
     if (uid === userId) socket.join(`user:${uid}`);
+  });
+
+  socket.on('join-company', (companyId: unknown) => {
+    if (typeof companyId !== 'string' || !companyId.trim()) return;
+    void authorizeCompanyRoom(socket, userId, companyId.trim());
   });
 
   socket.on('join-conversation', (conversationId: string) => {

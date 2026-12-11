@@ -11,6 +11,7 @@ import { FireRollScreen } from '../screens/compliance/FireRollScreen';
 import { JobCompletionsScreen } from '../screens/jobCompletions/JobCompletionsScreen';
 import { JobCompletionSubmitScreen } from '../screens/jobCompletions/JobCompletionSubmitScreen';
 import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
+import { PlantLogScreen } from '../screens/plant/PlantLogScreen';
 import { TimesheetExportScreen } from '../screens/exports/TimesheetExportScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
@@ -27,6 +28,7 @@ export type StaffDashboardStackParamList = {
   JobCompletionSubmit: { projectId: string; projectName: string };
   Incidents: undefined;
   TimesheetExport: undefined;
+  PlantLog: { projectId?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<StaffDashboardStackParamList>();
@@ -56,6 +58,7 @@ export function DashboardStack() {
       <Stack.Screen name="Jobs" component={JobCompletionsScreen} options={{ title: 'Job completions' }} />
       <Stack.Screen name="JobCompletionSubmit" component={JobCompletionSubmitScreen} options={{ title: 'Submit job completion' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incidents' }} />
+      <Stack.Screen name="PlantLog" component={PlantLogScreen} options={{ title: 'Plant log' }} />
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />
     </Stack.Navigator>
   );

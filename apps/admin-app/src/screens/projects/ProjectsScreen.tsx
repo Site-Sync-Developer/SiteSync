@@ -15,11 +15,13 @@ function ProjectItem({
   onEdit,
   onDelete,
   onArchive,
+  onPlant,
 }: {
   item: Project;
   onEdit: (item: Project) => void;
   onDelete: (item: Project) => void;
   onArchive: (item: Project) => void;
+  onPlant: (item: Project) => void;
 }) {
   return (
     <View style={styles.item}>
@@ -42,6 +44,9 @@ function ProjectItem({
         {item.completed ? 'Completed' : 'In progress'} · {item.archived ? 'Archived' : 'Active'}
       </Text>
       <View style={styles.row}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onPlant(item)}>
+          <Text style={styles.actionText}>Plant log</Text>
+        </TouchableOpacity>
         {item.completed ? (
           <TouchableOpacity style={styles.actionBtn} onPress={() => onArchive(item)}>
             <Text style={styles.actionText}>{item.archived ? 'Unarchive' : 'Archive'}</Text>
@@ -132,7 +137,13 @@ export function ProjectsScreen() {
         data={filteredProjects}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} />
+          <ProjectItem
+            item={item}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onArchive={onArchive}
+            onPlant={(project) => navigation.navigate('PlantLog', { projectId: project.id })}
+          />
         )}
       />
     </View>

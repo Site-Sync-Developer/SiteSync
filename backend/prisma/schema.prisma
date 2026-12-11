@@ -48,6 +48,7 @@ model Company {
   memberships CompanyMembership[]
   projects    Project[]
   invitations CompanyInvitation[]
+  plantLogs   PlantLog[]
   xeroConnection    XeroConnection?
   xeroOAuthPendings XeroOAuthPending[]
 }
@@ -87,6 +88,8 @@ model User {
   xeroConnectionsAsConnector XeroConnection[] @relation("XeroConnectedBy")
   xeroOAuthPendings      XeroOAuthPending[]
   memberships            CompanyMembership[]
+  plantLogsLogged        PlantLog[] @relation("PlantLogLoggedBy")
+  plantLogsResponsible   PlantLog[] @relation("PlantLogResponsible")
 }
 
 /// Per-company access for a user (admins may belong to multiple companies).
@@ -142,8 +145,54 @@ model Project {
   conversations   Conversation[]
   jobCompletions  JobCompletion[]
   incidents       Incident[]
+  plantLogs       PlantLog[]
 
   @@unique([companyId, jobNumber])
+}
+
+enum PlantOwnership {
+  owned
+  hired
+}
+
+enum PlantLogStatus {
+  on_site
+  off_hire_requested
+  off_hired
+  returned
+}
+
+/// Company-owned or hired plant logged against a single job.
+model PlantLog {
+  id                 String         @id @default(uuid())
+  companyId          String         @map("company_id")
+  company            Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId          String         @map("project_id")
+  project            Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  loggedByUserId     String         @map("logged_by_user_id")
+  loggedBy           User           @relation("PlantLogLoggedBy", fields: [loggedByUserId], references: [id], onDelete: Cascade)
+  responsibleUserId  String?        @map("responsible_user_id")
+  responsibleUser    User?          @relation("PlantLogResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  name               String
+  category           String?
+  ownership          PlantOwnership @default(hired)
+  assetTagOrSerial   String?        @map("asset_tag_or_serial")
+  quantity           Int            @default(1)
+  supplierName       String?        @map("supplier_name")
+  hireReference      String?        @map("hire_reference")
+  dailyRate          Float?         @map("daily_rate")
+  onSiteAt           DateTime       @default(now()) @map("on_site_at")
+  expectedOffHireAt  DateTime?      @map("expected_off_hire_at")
+  offHireRequestedAt DateTime?      @map("off_hire_requested_at")
+  offHiredAt         DateTime?      @map("off_hired_at")
+  offHireReference   String?        @map("off_hire_reference")
+  status             PlantLogStatus @default(on_site)
+  notes              String?
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  @@index([companyId, projectId, status])
+  @@index([companyId, expectedOffHireAt])
 }
 
 model CompanyInvitation {
