@@ -129,6 +129,7 @@ export function ChatConversationScreen() {
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ['chat', 'messages', conversationId],
     queryFn: () => chatService.getMessages(conversationId),
+    staleTime: 30_000,
   });
 
   useEffect(() => {
@@ -265,18 +266,41 @@ export function ChatConversationScreen() {
       const caption = vars.caption.trim();
       return chatService.sendMessage(conversationId, caption, attachmentUrl);
     },
-    onSuccess: (sent) => {
+    // Text-only messages are shown optimistically so sending feels instant.
+    onMutate: async (vars) => {
+      if (vars.file || !user?.id) return { tempId: null as string | null, restore: vars };
+      const key = ['chat', 'messages', conversationId];
+      await queryClient.cancelQueries({ queryKey: key });
+      const tempId = `temp-${Date.now()}`;
+      const optimistic: Message = {
+        id: tempId,
+        conversation_id: conversationId,
+        sender_id: user.id,
+        content: vars.caption.trim(),
+        read_by: [user.id],
+        created_at: new Date().toISOString(),
+      };
+      queryClient.setQueryData<Message[]>(key, (prev) => [...(prev ?? []), optimistic]);
+      setDraft('');
+      return { tempId, restore: vars };
+    },
+    onSuccess: (sent, _vars, ctx) => {
       setDraft('');
       setPending(null);
-      // Show the sent message immediately instead of waiting for a refetch.
-      if (sent?.id) {
-        queryClient.setQueryData<Message[]>(['chat', 'messages', conversationId], (prev) =>
-          prev && !prev.some((m) => m.id === sent.id) ? [...prev, sent] : prev ?? [sent]
-        );
-      }
+      queryClient.setQueryData<Message[]>(['chat', 'messages', conversationId], (prev) => {
+        const base = (prev ?? []).filter((m) => m.id !== ctx?.tempId);
+        if (!sent?.id || base.some((m) => m.id === sent.id)) return base;
+        return [...base, sent];
+      });
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
     },
-    onError: (e: Error) => {
+    onError: (e: Error, _vars, ctx) => {
+      if (ctx?.tempId) {
+        queryClient.setQueryData<Message[]>(['chat', 'messages', conversationId], (prev) =>
+          (prev ?? []).filter((m) => m.id !== ctx.tempId)
+        );
+        setDraft((d) => d || ctx.restore.caption);
+      }
       Alert.alert('Could not send', e.message || 'Try again');
     },
   });
@@ -314,7 +338,8 @@ export function ChatConversationScreen() {
 
   const canSend = editingMessage
     ? Boolean(draft.trim()) && !editMutation.isPending
-    : (Boolean(draft.trim()) || Boolean(pending)) && !sendMutation.isPending;
+    : (Boolean(draft.trim()) || Boolean(pending)) &&
+      !(sendMutation.isPending && sendMutation.variables?.file);
 
   const quoteForReply = useCallback((msg: Message) => {
     const raw = msg.content?.trim() || (msg.attachment_url ? 'Attachment' : 'Message');
@@ -502,15 +527,6 @@ export function ChatConversationScreen() {
       .slice(0, 40);
   }, [conversations, conversationId, forwardSearch, user?.id, users]);
 
-  if (isLoading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={ACCENT} size="large" />
-        <Text style={styles.loadingText}>Loading messages…</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.flex}>
       <View style={[styles.topBar, { paddingTop: insets.top }]}>
@@ -552,6 +568,13 @@ export function ChatConversationScreen() {
           ref={listRef}
           data={messages}
           keyExtractor={(m) => m.id}
+          ListEmptyComponent={
+            isLoading ? (
+              <View style={styles.inlineLoading}>
+                <ActivityIndicator color={ACCENT} />
+              </View>
+            ) : null
+          }
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -716,7 +739,7 @@ export function ChatConversationScreen() {
             onPressIn={sendNow}
             hitSlop={12}
           >
-            {sendMutation.isPending || editMutation.isPending ? (
+            {(sendMutation.isPending && sendMutation.variables?.file) || editMutation.isPending ? (
               <ActivityIndicator color="#fff" size="small" />
             ) : (
               <Ionicons name={editingMessage ? 'checkmark' : 'send'} size={20} color="#fff" />
@@ -778,6 +801,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: WA_BG },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: WA_BG },
   loadingText: { marginTop: 8, color: '#54656f' },
+  inlineLoading: { paddingVertical: 24, alignItems: 'center' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -358,12 +358,17 @@ export function ChatListScreen() {
             avatarUser={r.avatarUser}
             isGroup={r.isGroup}
             unreadCount={conversationUnreadCount(r.conv)}
-            onPress={() =>
+            onPress={() => {
+              void queryClient.prefetchQuery({
+                queryKey: ['chat', 'messages', r.conv.id],
+                queryFn: () => chatService.getMessages(r.conv.id),
+                staleTime: 30_000,
+              });
               navigation.navigate('ChatConversation', {
                 conversationId: r.conv.id,
                 title: r.title,
-              })
-            }
+              });
+            }}
             onLongPress={() => openConversationActions(r.conv.id)}
           />
         )}
