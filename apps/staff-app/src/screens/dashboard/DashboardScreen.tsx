@@ -14,7 +14,8 @@ import {
 } from '@sitesync/shared';
 import { timesheetsService } from '@sitesync/shared';
 import type { TimeEntry } from '@sitesync/shared';
-import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import type { StaffDashboardSimpleRoute, StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import { openStaffDashboardRoute } from '../../navigation/openStaffDashboardRoute';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'DashboardHome'>;
 
@@ -106,7 +107,7 @@ export function DashboardScreen() {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
-    route: keyof StaffDashboardStackParamList;
+    route: StaffDashboardSimpleRoute;
   }[] = [
     {
       title: 'Sign in / out',
@@ -133,6 +134,12 @@ export function DashboardScreen() {
       route: 'Jobs',
     },
     { title: 'Incidents', subtitle: 'Report an issue', icon: 'warning-outline', route: 'Incidents' },
+    {
+      title: 'Fuel stations',
+      subtitle: 'WEX / Esso card sites',
+      icon: 'map-outline',
+      route: 'FuelStations',
+    },
     { title: 'Export timesheets', subtitle: 'PDF / CSV', icon: 'download-outline', route: 'TimesheetExport' },
   ];
 
@@ -196,7 +203,7 @@ export function DashboardScreen() {
           <Pressable
             key={item.route}
             style={({ pressed }) => [styles.quickCardOuter, pressed && styles.quickCardPressed]}
-            onPress={() => navigation.navigate(item.route)}
+            onPress={() => openStaffDashboardRoute(navigation, item.route)}
           >
             <LinearGradient
               colors={['#e8ddfa', '#d4c4ec', '#c5b0e0']}
