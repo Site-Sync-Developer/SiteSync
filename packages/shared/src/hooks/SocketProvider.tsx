@@ -29,9 +29,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     };
     const refreshNotifications = () =>
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    const refreshCompliance = () => {
+      void queryClient.invalidateQueries({ queryKey: ['rams'] });
+      void queryClient.invalidateQueries({ queryKey: ['tickets'] });
+    };
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
+      refreshCompliance();
     };
 
     getStoredToken().then((token) => {
@@ -40,6 +45,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
       socket.on('new-message', refreshChat);
       socket.on('new-notification', refreshNotifications);
+      socket.on('rams:updated', refreshCompliance);
+      socket.on('ticket:updated', refreshCompliance);
       // After a (re)connect, catch up on anything missed while offline.
       socket.on('connect', refreshAll);
 
@@ -53,6 +60,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       detach = () => {
         socket.off('new-message', refreshChat);
         socket.off('new-notification', refreshNotifications);
+        socket.off('rams:updated', refreshCompliance);
+        socket.off('ticket:updated', refreshCompliance);
         socket.off('connect', refreshAll);
         sub.remove();
       };

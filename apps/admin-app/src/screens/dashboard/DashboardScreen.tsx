@@ -18,6 +18,7 @@ import {
   projectsService,
   timesheetsService,
   jobCompletionsService,
+  ticketsService,
 } from '@sitesync/shared';
 import type { DashboardStackParamList } from '../../navigation/DashboardStack';
 
@@ -55,6 +56,11 @@ export function DashboardScreen() {
     queryKey: ['job-completions'],
     queryFn: () => jobCompletionsService.getAll(),
   });
+  const { data: tickets = [] } = useQuery({
+    queryKey: ['tickets'],
+    queryFn: () => ticketsService.list(),
+  });
+  const ticketsNeedingAttention = tickets.filter((t) => t.status !== 'valid').length;
   const visibleUsers = useMemo(() => users.filter((u) => u.role !== 'superadmin'), [users]);
 
   const isSupervisor = user?.role === 'supervisor';
@@ -123,6 +129,7 @@ export function DashboardScreen() {
     icon: keyof typeof Ionicons.glyphMap;
     route: keyof DashboardStackParamList;
     need?: Capability;
+    badge?: number;
   }[] = [
     { title: 'Governance', subtitle: 'Global platform overview', icon: 'globe-outline', route: 'Governance', need: 'cross_company' },
     { title: 'Users', subtitle: 'Team & roles', icon: 'people-outline', route: 'Users', need: 'manage_users' },
@@ -132,6 +139,13 @@ export function DashboardScreen() {
     { title: 'Reports', subtitle: 'Attendance summaries', icon: 'bar-chart-outline', route: 'Reports', need: 'view_reports' },
     { title: 'Invoices', subtitle: 'Xero sales invoices', icon: 'receipt-outline', route: 'Invoices', need: 'manage_invoices' },
     { title: 'Incident reports', subtitle: 'Track and resolve incidents', icon: 'warning-outline', route: 'Incidents' },
+    {
+      title: 'Tickets & Compliance',
+      subtitle: 'CSCS, CPCS, licences',
+      icon: 'card-outline',
+      route: 'Tickets',
+      badge: ticketsNeedingAttention,
+    },
   ];
 
   const menuItems = allMenu.filter((item) => {
@@ -244,6 +258,11 @@ export function DashboardScreen() {
               <View style={styles.quickIconOrb}>
                 <Ionicons name={item.icon} size={28} color="#4a026f" />
               </View>
+              {item.badge ? (
+                <View style={styles.menuBadge}>
+                  <Text style={styles.menuBadgeText}>{item.badge > 99 ? '99+' : item.badge}</Text>
+                </View>
+              ) : null}
               <Text style={styles.quickCardTitle} numberOfLines={2}>
                 {item.title}
               </Text>
@@ -340,12 +359,26 @@ const styles = StyleSheet.create({
   },
   quickCardPressed: { opacity: 0.92, transform: [{ scale: 0.98 }] },
   quickCardGradient: {
+    position: 'relative',
     paddingHorizontal: 12,
     paddingTop: 16,
     paddingBottom: 14,
     minHeight: 148,
     alignItems: 'center',
   },
+  menuBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#c62828',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  menuBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   quickIconOrb: {
     width: 56,
     height: 56,

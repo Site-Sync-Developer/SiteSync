@@ -11,6 +11,7 @@ import { ReportsScreen } from '../screens/reports/ReportsScreen';
 import { InvoicesScreen } from '../screens/invoices/InvoicesScreen';
 import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
 import { GovernanceScreen } from '../screens/dashboard/GovernanceScreen';
+import { TicketsScreen } from '../screens/tickets/TicketsScreen';
 import { NotificationBell } from '../components/NotificationBell';
 import { CompanySwitcher } from '../components/CompanySwitcher';
 
@@ -25,6 +26,7 @@ export type DashboardStackParamList = {
   Invoices: undefined;
   Incidents: undefined;
   Governance: undefined;
+  Tickets: undefined;
 };
 
 const Stack = createNativeStackNavigator<DashboardStackParamList>();
@@ -54,6 +56,7 @@ export function DashboardStack() {
       <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Invoices' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incident reports' }} />
       <Stack.Screen name="Governance" component={GovernanceScreen} options={{ title: 'Governance' }} />
+      <Stack.Screen name="Tickets" component={TicketsScreen} options={{ title: 'Tickets & Compliance' }} />
     </Stack.Navigator>
   );
 }

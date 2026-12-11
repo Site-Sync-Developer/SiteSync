@@ -50,6 +50,9 @@ model Company {
   invitations CompanyInvitation[]
   xeroConnection    XeroConnection?
   xeroOAuthPendings XeroOAuthPending[]
+  projectRams       ProjectRams[]
+  ramsSignOffs      RamsSignOff[]
+  staffTickets      StaffTicket[]
 }
 
 model User {
@@ -87,6 +90,9 @@ model User {
   xeroConnectionsAsConnector XeroConnection[] @relation("XeroConnectedBy")
   xeroOAuthPendings      XeroOAuthPending[]
   memberships            CompanyMembership[]
+  uploadedProjectRams    ProjectRams[] @relation("RamsUploadedBy")
+  ramsSignOffs           RamsSignOff[]
+  staffTickets           StaffTicket[]
 }
 
 /// Per-company access for a user (admins may belong to multiple companies).
@@ -142,8 +148,79 @@ model Project {
   conversations   Conversation[]
   jobCompletions  JobCompletion[]
   incidents       Incident[]
+  projectRams     ProjectRams[]
+  ramsSignOffs    RamsSignOff[]
 
   @@unique([companyId, jobNumber])
+}
+
+/// Risk assessment & method statement published against a job. A new upload bumps `version` so previous sign-offs no longer satisfy clock-in.
+model ProjectRams {
+  id                          String   @id @default(uuid())
+  companyId                   String   @map("company_id")
+  company                     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId                   String   @map("project_id")
+  project                     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title                       String
+  documentUrl                 String?  @map("document_url")
+  summaryText                 String?  @map("summary_text") @db.Text
+  version                     Int      @default(1)
+  requireSignOffBeforeClockIn Boolean  @default(true) @map("require_sign_off_before_clock_in")
+  isActive                    Boolean  @default(true) @map("is_active")
+  uploadedByUserId            String   @map("uploaded_by_user_id")
+  uploadedBy                  User     @relation("RamsUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  createdAt                   DateTime @default(now()) @map("created_at")
+  updatedAt                   DateTime @updatedAt @map("updated_at")
+
+  signOffs RamsSignOff[]
+
+  @@index([companyId, projectId, isActive])
+  @@map("ProjectRams")
+}
+
+/// Worker acknowledgement of a specific RAMS version. Unique per person per version so a bumped version must be signed again.
+model RamsSignOff {
+  id            String      @id @default(uuid())
+  companyId     String      @map("company_id")
+  company       Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ramsId        String      @map("rams_id")
+  rams          ProjectRams @relation(fields: [ramsId], references: [id], onDelete: Cascade)
+  projectId     String      @map("project_id")
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId        String      @map("user_id")
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version       Int
+  signedAt      DateTime    @default(now()) @map("signed_at")
+  signerName    String      @map("signer_name")
+  signatureData String?     @map("signature_data") @db.Text
+
+  @@unique([ramsId, userId, version])
+  @@index([projectId, userId])
+  @@map("RamsSignOff")
+}
+
+/// CSCS, CPCS, driving licence and other cards held by a worker, with expiry-alert bookkeeping.
+model StaffTicket {
+  id                 String    @id @default(uuid())
+  companyId          String    @map("company_id")
+  company            Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId             String    @map("user_id")
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticketType         String    @map("ticket_type")
+  cardNumber         String?   @map("card_number")
+  issuer             String?
+  issuedAt           DateTime? @map("issued_at")
+  expiresAt          DateTime  @map("expires_at")
+  photoUrl           String?   @map("photo_url")
+  notes              String?   @db.Text
+  alert30dSentAt     DateTime? @map("alert_30d_sent_at")
+  alert7dSentAt      DateTime? @map("alert_7d_sent_at")
+  alertExpiredSentAt DateTime? @map("alert_expired_sent_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@index([companyId, expiresAt])
+  @@map("StaffTicket")
 }
 
 model CompanyInvitation {

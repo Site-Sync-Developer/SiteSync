@@ -5,6 +5,7 @@ import { authMiddleware, effectiveRole } from '../middleware/auth';
 import * as S from '../lib/serialize';
 import { validateAttendanceAtProject } from '../lib/geo';
 import { canUserWorkOnProject } from '../lib/projectAccess';
+import { findUnsignedRequiredRams, ramsSignOffRequiredBody } from '../lib/ramsGate';
 import { reverseGeocodeAddress } from '../lib/reverseGeocode';
 
 const router = Router();
@@ -107,6 +108,11 @@ router.post('/', async (req: AuthedRequest, res) => {
   const validation = validateAttendanceAtProject(project, lat, lng, accuracy, 'sign_in');
   if (!validation.ok) {
     return res.status(validation.status).json({ error: validation.error });
+  }
+
+  const unsignedRams = await findUnsignedRequiredRams(projectId, userId);
+  if (unsignedRams) {
+    return res.status(409).json(ramsSignOffRequiredBody(unsignedRams));
   }
 
   const signInAt = body.timestamp

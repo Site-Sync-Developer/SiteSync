@@ -2,10 +2,12 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ProjectsScreen } from '../screens/projects/ProjectsScreen';
 import { CreateProjectScreen } from '../screens/projects/CreateProjectScreen';
+import { ProjectRamsScreen } from '../screens/rams/ProjectRamsScreen';
 
 export type ProjectsStackParamList = {
   ProjectsList: undefined;
   CreateProject: { projectId?: string } | undefined;
+  ProjectRams: { projectId: string; projectName: string };
 };
 
 const Stack = createNativeStackNavigator<ProjectsStackParamList>();
@@ -31,6 +33,7 @@ export function ProjectsStack() {
           headerRight: () => null,
         })}
       />
+      <Stack.Screen name="ProjectRams" component={ProjectRamsScreen} options={{ title: 'RAMS' }} />
     </Stack.Navigator>
   );
 }
