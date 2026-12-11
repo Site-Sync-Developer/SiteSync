@@ -6,6 +6,7 @@ import type { AuthedRequest } from '../middleware/auth';
 import { authMiddleware, effectiveRole } from '../middleware/auth';
 import * as S from '../lib/serialize';
 import { createNotification } from '../lib/createNotification';
+import { notifyProjectChange } from '../lib/portalWebhook';
 import {
   canAdminMutateProject,
   canViewProject,
@@ -236,6 +237,7 @@ router.post('/', async (req: AuthedRequest, res) => {
     }
     throw err;
   }
+  notifyProjectChange('project.created', p);
   await notifyProjectAssignment(req, {
     projectName: p.name,
     staffUserIds: p.assignedStaffIds,
@@ -363,6 +365,7 @@ router.put('/:id', async (req: AuthedRequest, res) => {
     }
     throw err;
   }
+  notifyProjectChange('project.updated', p);
   const addedStaffIds =
     assignedStaffIdsUpdate !== undefined
       ? assignedStaffIdsUpdate.filter((id) => !existingStaffIds.includes(id))
@@ -416,7 +419,11 @@ router.delete('/:id', async (req: AuthedRequest, res) => {
   if (!canAdminMutateProject(req, existing)) {
     return res.status(403).json({ error: 'Only the admin who created this project can delete it' });
   }
-  await prisma.project.update({ where: { id: req.params.id }, data: { deletedAt: new Date() } });
+  const deleted = await prisma.project.update({
+    where: { id: req.params.id },
+    data: { deletedAt: new Date() },
+  });
+  notifyProjectChange('project.updated', deleted);
   res.status(204).send();
 });
 
@@ -435,6 +442,7 @@ router.put('/:id/archive', async (req: AuthedRequest, res) => {
       archivedAt: archived ? new Date() : null,
     },
   });
+  notifyProjectChange('project.updated', p);
   res.json(S.project(p));
 });
 

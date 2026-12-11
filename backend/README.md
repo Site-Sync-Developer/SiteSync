@@ -26,6 +26,8 @@ REST API and Socket.io server for the React Native apps. **Stack:** Node.js, Typ
 
    Edit `DATABASE_URL` to match your PostgreSQL user, password, host, port, and database name.
 
+`PORTAL_WEBHOOK_URL` and `PORTAL_WEBHOOK_SECRET` turn on instant project and timesheet sync to the Staff4dshire Group Portal. Leave either one empty to disable it. Do not commit a real secret.
+
 3. **Install & migrate** (from monorepo root):
 
    ```bash

@@ -6,6 +6,7 @@ import * as S from '../lib/serialize';
 import { validateAttendanceAtProject } from '../lib/geo';
 import { canUserWorkOnProject } from '../lib/projectAccess';
 import { reverseGeocodeAddress } from '../lib/reverseGeocode';
+import { notifyTimesheetChange } from '../lib/portalWebhook';
 
 const router = Router();
 router.use(authMiddleware);
@@ -126,7 +127,11 @@ router.post('/', async (req: AuthedRequest, res) => {
       accuracyIn: accuracy != null && !Number.isNaN(accuracy) ? accuracy : null,
       distanceFromProjectInM: validation.distanceM,
     },
+    include: {
+      user: { select: { firstName: true, lastName: true, email: true, companyId: true } },
+    },
   });
+  notifyTimesheetChange('timesheet.created', t, t.user.companyId ?? project.companyId);
   res.status(201).json(S.timeEntry(t));
 });
 
@@ -185,6 +190,11 @@ router.put('/:id', async (req: AuthedRequest, res) => {
       distanceFromProjectOutM: validation.distanceM,
     },
   });
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...t, user: existing.user },
+    existing.user.companyId ?? project.companyId
+  );
   res.json(S.timeEntry(t));
 });
 
@@ -254,6 +264,11 @@ router.put('/:id/arrive', async (req: AuthedRequest, res) => {
       travelMiles,
     },
   });
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...updated, user: existing.user },
+    existing.user.companyId ?? existing.project.companyId
+  );
   res.json(S.timeEntry(updated));
 });
 
@@ -281,7 +296,7 @@ router.put('/:id/approve', async (req: AuthedRequest, res) => {
 
   const existing = await prisma.timeEntry.findUnique({
     where: { id: req.params.id },
-    include: { user: true },
+    include: { user: true, project: { select: { companyId: true } } },
   });
   if (!existing) return res.status(404).json({ error: 'Not found' });
   if (req.userRole !== 'superadmin' && existing.user.companyId !== req.companyId) {
@@ -305,6 +320,11 @@ router.put('/:id/approve', async (req: AuthedRequest, res) => {
       approvedAt: new Date(),
     },
   });
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...updated, user: existing.user },
+    existing.user.companyId ?? existing.project.companyId
+  );
   res.json(S.timeEntry(updated));
 });
 
