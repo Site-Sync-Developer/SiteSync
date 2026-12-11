@@ -12,8 +12,10 @@ import {
   AuthProvider,
   CompanyProvider,
   useAuthContext,
+  useCompanyContext,
   SocketProvider,
   RegisterExpoPush,
+  joinCompanyRoom,
 } from '@sitesync/shared';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -50,6 +52,14 @@ const linking: LinkingOptions<ReactNavigation.RootParamList> = {
   },
 };
 
+function CompanySocketBinder() {
+  const { activeCompanyId } = useCompanyContext();
+  useEffect(() => {
+    joinCompanyRoom(activeCompanyId);
+  }, [activeCompanyId]);
+  return null;
+}
+
 function AppContent() {
   const { loading } = useAuthContext();
 
@@ -64,6 +74,7 @@ function AppContent() {
   return (
     <NavigationContainer linking={linking}>
       <SocketProvider>
+        <CompanySocketBinder />
         <RegisterExpoPush />
         <RootNavigator />
       </SocketProvider>

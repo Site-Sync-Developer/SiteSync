@@ -18,10 +18,44 @@ import {
   projectsService,
   timesheetsService,
   jobCompletionsService,
+  vehiclesService,
 } from '@sitesync/shared';
+import type { Vehicle } from '@sitesync/shared';
 import type { DashboardStackParamList } from '../../navigation/DashboardStack';
 
 type Nav = NativeStackNavigationProp<DashboardStackParamList, 'DashboardHome'>;
+
+function FleetPreview({ vehicle }: { vehicle: Vehicle }) {
+  const driver = vehicle.assigned_user
+    ? `${vehicle.assigned_user.first_name} ${vehicle.assigned_user.last_name}`.trim()
+    : 'No driver';
+  const detail = [vehicle.make, vehicle.model].filter(Boolean).join(' ');
+  const signOff = !vehicle.assigned_user
+    ? null
+    : vehicle.responsibility_acknowledged
+      ? 'Acknowledged'
+      : 'Awaiting sign-off';
+  return (
+    <View>
+      <View style={styles.liveJobRow}>
+        <Ionicons name="car-outline" size={18} color="#4a026f" style={styles.liveJobIcon} />
+        <Text style={styles.liveJobName} numberOfLines={1}>
+          {vehicle.registration}
+          {vehicle.nickname ? ` · ${vehicle.nickname}` : ''}
+        </Text>
+        {signOff ? (
+          <View style={[styles.liveJobBadge, !vehicle.responsibility_acknowledged && styles.fleetBadgeWait]}>
+            <Text style={styles.liveJobBadgeText}>{signOff}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={styles.fleetDriver} numberOfLines={1}>
+        Responsible driver: {driver}
+        {detail ? ` · ${detail}` : ''}
+      </Text>
+    </View>
+  );
+}
 
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
@@ -117,6 +151,13 @@ export function DashboardScreen() {
     [projects]
   );
 
+  const canManageVehicles = hasCapability(user?.role, 'manage_vehicles');
+  const { data: fleet = [] } = useQuery({
+    queryKey: ['vehicles', activeCompany?.id ?? 'active'],
+    queryFn: () => vehiclesService.list(),
+    enabled: canManageVehicles && (user?.role !== 'superadmin' || Boolean(activeCompany?.id)),
+  });
+
   const allMenu: {
     title: string;
     subtitle: string;
@@ -124,6 +165,7 @@ export function DashboardScreen() {
     route: keyof DashboardStackParamList;
     need?: Capability;
   }[] = [
+    { title: 'Vehicles', subtitle: 'Vans & responsible drivers', icon: 'car-outline', route: 'Vehicles', need: 'manage_vehicles' },
     { title: 'Governance', subtitle: 'Global platform overview', icon: 'globe-outline', route: 'Governance', need: 'cross_company' },
     { title: 'Users', subtitle: 'Team & roles', icon: 'people-outline', route: 'Users', need: 'manage_users' },
     { title: 'Projects', subtitle: 'Sites & jobs', icon: 'business-outline', route: 'Projects', need: 'manage_projects' },
@@ -217,6 +259,30 @@ export function DashboardScreen() {
           })}
         </View>
       )}
+
+      {canManageVehicles ? (
+        <View style={styles.fleetSection}>
+          <View style={styles.fleetHeader}>
+            <Text style={styles.sectionTitle}>Vehicles</Text>
+            <Pressable onPress={() => navigation.navigate('Vehicles')}>
+              <Text style={styles.fleetLink}>Manage</Text>
+            </Pressable>
+          </View>
+          {fleet.length === 0 ? (
+            <Text style={styles.liveJobsEmpty}>No vans yet. Add one to log a responsible driver.</Text>
+          ) : (
+            fleet.slice(0, 4).map((vehicle) => (
+              <Pressable
+                key={vehicle.id}
+                style={({ pressed }) => [styles.liveJobCard, pressed && styles.liveJobCardPressed]}
+                onPress={() => navigation.navigate('Vehicles')}
+              >
+                <FleetPreview vehicle={vehicle} />
+              </Pressable>
+            ))
+          )}
+        </View>
+      ) : null}
 
       <Text style={styles.sectionTitle}>Quick access</Text>
       <View style={styles.quickGrid}>
@@ -379,6 +445,11 @@ const styles = StyleSheet.create({
   liveJobsList: {
     marginBottom: 24,
   },
+  fleetSection: { marginBottom: 8 },
+  fleetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  fleetLink: { color: '#4a026f', fontWeight: '700', marginBottom: 12 },
+  fleetDriver: { fontSize: 12, color: '#5c4a6e', marginTop: 4 },
+  fleetBadgeWait: { backgroundColor: '#e65100' },
   liveJobCard: {
     backgroundColor: '#fff',
     borderRadius: 12,

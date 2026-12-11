@@ -18,8 +18,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { uploadsService, usersService, useAuthContext, useCompanyContext } from '@sitesync/shared';
-import type { User } from '@sitesync/shared';
+import { uploadsService, usersService, vehiclesService, useAuthContext, useCompanyContext } from '@sitesync/shared';
+import type { User, Vehicle } from '@sitesync/shared';
 import type { UsersStackParamList } from '../../navigation/UsersStack';
 
 type Nav = NativeStackNavigationProp<UsersStackParamList, 'UsersList'>;
@@ -51,7 +51,15 @@ function UserAvatar({ user, size = 36 }: { user: User; size?: number }) {
   );
 }
 
-function UserRow({ item, onOpen }: { item: User; onOpen: (u: User) => void }) {
+function UserRow({
+  item,
+  vehicleLabel,
+  onOpen,
+}: {
+  item: User;
+  vehicleLabel?: string;
+  onOpen: (u: User) => void;
+}) {
   return (
     <TouchableOpacity style={styles.item} onPress={() => onOpen(item)} activeOpacity={0.75}>
       <View style={styles.itemMain}>
@@ -63,6 +71,11 @@ function UserRow({ item, onOpen }: { item: User; onOpen: (u: User) => void }) {
           <Text style={styles.email} numberOfLines={1}>
             {item.email}
           </Text>
+          {vehicleLabel ? (
+            <Text style={styles.vehicleLabel} numberOfLines={2}>
+              {vehicleLabel}
+            </Text>
+          ) : null}
         </View>
       </View>
       <View style={styles.itemRight}>
@@ -80,6 +93,7 @@ function UserEditModal({
   onDelete,
   saving,
   deleting,
+  vehicleLabel,
 }: {
   user: User;
   onClose: () => void;
@@ -87,6 +101,7 @@ function UserEditModal({
   onDelete: (u: User) => void;
   saving: boolean;
   deleting: boolean;
+  vehicleLabel?: string;
 }) {
   const [draft, setDraft] = useState<Draft>({
     first_name: user.first_name,
@@ -147,6 +162,7 @@ function UserEditModal({
                 {draft.first_name} {draft.last_name}
               </Text>
               <Text style={styles.modalSubtitle}>{draft.email}</Text>
+              {vehicleLabel ? <Text style={styles.vehicleLabel}>{vehicleLabel}</Text> : null}
             </View>
             <TouchableOpacity style={styles.replaceBtn} onPress={pickPhoto}>
               <Text style={styles.replaceBtnText}>Replace photo</Text>
@@ -243,6 +259,21 @@ export function UsersScreen() {
             user?.role === 'superadmin' && activeCompanyId ? { company_id: activeCompanyId } : undefined
           ),
   });
+  const { data: fleet = [] } = useQuery({
+    queryKey: ['vehicles', activeCompanyId ?? 'active'],
+    queryFn: () => vehiclesService.list(),
+    enabled: user?.role !== 'superadmin' || Boolean(activeCompanyId),
+  });
+  const vehicleLabelFor = (userId: string) => {
+    const assigned = fleet.filter((vehicle: Vehicle) => vehicle.assigned_user_id === userId);
+    if (!assigned.length) return undefined;
+    return assigned
+      .map((vehicle) => {
+        const signOff = vehicle.responsibility_acknowledged ? 'acknowledged' : 'awaiting sign-off';
+        return `Responsible for ${vehicle.registration} (${signOff})`;
+      })
+      .join(' · ');
+  };
   const visibleUsers = useMemo(
     () => (user?.role === 'superadmin' ? users.filter((u) => u.id !== user.id) : users.filter((u) => u.role !== 'superadmin')),
     [users, user?.role, user?.id]
@@ -320,16 +351,21 @@ export function UsersScreen() {
         keyExtractor={(item) => item.id}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         ListEmptyComponent={<Text style={styles.empty}>No users found.</Text>}
-        renderItem={({ item }) => <UserRow item={item} onOpen={setSelected} />}
+        renderItem={({ item }) => (
+          <UserRow item={item} vehicleLabel={vehicleLabelFor(item.id)} onOpen={setSelected} />
+        )}
       />
       {selected ? (
         <UserEditModal
           user={selected}
           onClose={() => setSelected(null)}
-          onSave={async (draft) => updateMutation.mutateAsync({ id: selected.id, draft })}
+          onSave={async (draft) => {
+            await updateMutation.mutateAsync({ id: selected.id, draft });
+          }}
           onDelete={confirmDelete}
           saving={updateMutation.isPending}
           deleting={deleteMutation.isPending}
+          vehicleLabel={vehicleLabelFor(selected.id)}
         />
       ) : null}
     </View>
@@ -381,6 +417,7 @@ const styles = StyleSheet.create({
   itemInfo: { marginLeft: 10, minWidth: 0, flex: 1 },
   name: { fontSize: 16, fontWeight: '600', color: '#222' },
   email: { fontSize: 13, color: '#6d6d76', marginTop: 2 },
+  vehicleLabel: { fontSize: 12, color: '#4a026f', marginTop: 4, fontWeight: '600' },
   itemRight: { alignItems: 'flex-end', marginLeft: 10 },
   roleTextBadge: {
     borderRadius: 12,

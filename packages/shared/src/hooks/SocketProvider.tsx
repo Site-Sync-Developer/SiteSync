@@ -2,8 +2,8 @@ import React, { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
-import { getStoredToken } from '../utils/storage';
-import { initSocket, disconnectSocket } from '../socket/socketClient';
+import { getStoredToken, getStoredActiveCompanyId } from '../utils/storage';
+import { initSocket, disconnectSocket, joinCompanyRoom } from '../socket/socketClient';
 
 /**
  * Owns the app-wide socket connection and keeps React Query caches fresh from socket events,
@@ -29,17 +29,23 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     };
     const refreshNotifications = () =>
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    const refreshVehicles = () => void queryClient.invalidateQueries({ queryKey: ['vehicles'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
+      refreshVehicles();
     };
 
-    getStoredToken().then((token) => {
+    getStoredToken().then(async (token) => {
       if (!mounted || !token) return;
+      const companyId = await getStoredActiveCompanyId();
+      if (!mounted) return;
+      if (companyId) joinCompanyRoom(companyId);
       const socket = initSocket(token, uid);
 
       socket.on('new-message', refreshChat);
       socket.on('new-notification', refreshNotifications);
+      socket.on('vehicle:updated', refreshVehicles);
       // After a (re)connect, catch up on anything missed while offline.
       socket.on('connect', refreshAll);
 
@@ -53,6 +59,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       detach = () => {
         socket.off('new-message', refreshChat);
         socket.off('new-notification', refreshNotifications);
+        socket.off('vehicle:updated', refreshVehicles);
         socket.off('connect', refreshAll);
         sub.remove();
       };
