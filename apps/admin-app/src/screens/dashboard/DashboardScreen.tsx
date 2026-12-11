@@ -32,6 +32,11 @@ import { useVariationPushLink } from '../../navigation/useVariationPushLink';
 
 type Nav = NativeStackNavigationProp<DashboardStackParamList, 'DashboardHome'>;
 
+/** Home tiles that open without required params. Project works needs a project id. */
+type AdminMenuRoute = {
+  [K in keyof DashboardStackParamList]: undefined extends DashboardStackParamList[K] ? K : never;
+}[keyof DashboardStackParamList];
+
 function LiveClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -221,7 +226,7 @@ export function DashboardScreen() {
       title: string;
       subtitle: string;
       icon: keyof typeof Ionicons.glyphMap;
-      route: keyof DashboardStackParamList;
+      route: AdminMenuRoute;
       need?: Capability;
       badge?: number;
     }[] = [
@@ -458,11 +463,7 @@ export function DashboardScreen() {
             key={item.route}
             style={({ pressed }) => [styles.quickCardOuter, pressed && styles.quickCardPressed]}
             onPress={() => {
-              if (item.route === 'VariationsTab') {
-                navigation.getParent()?.navigate('Variations');
-                return;
-              }
-              navigation.navigate(item.route);
+              (navigation.navigate as (screen: AdminMenuRoute) => void)(item.route);
             }}
           >
             <LinearGradient

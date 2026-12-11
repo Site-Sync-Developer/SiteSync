@@ -1,5 +1,5 @@
-import crypto from 'crypto';
 import type { Server as IoServer } from 'socket.io';
+import { publishPortalWebhook } from './portalWebhook';
 
 export type PlantLogSyncPayload = {
   event: 'plant_log.updated';
@@ -17,32 +17,5 @@ export function publishPlantLogUpdate(io: IoServer | undefined, payload: PlantLo
 }
 
 export function firePlantLogWebhook(payload: PlantLogSyncPayload): void {
-  const url = process.env.PORTAL_WEBHOOK_URL?.trim();
-  const secret = process.env.PORTAL_WEBHOOK_SECRET?.trim();
-  if (!url || !secret) return;
-
-  const body = JSON.stringify(payload);
-  const signature = crypto.createHmac('sha256', secret).update(body).digest('hex');
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-
-  void fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-SiteSync-Signature': `sha256=${signature}`,
-    },
-    body,
-    signal: controller.signal,
-  })
-    .then((res) => {
-      if (!res.ok) {
-        console.warn(`[plant-log webhook] ${res.status} from portal`);
-      }
-    })
-    .catch((err: unknown) => {
-      const message = err instanceof Error ? err.message : String(err);
-      console.warn('[plant-log webhook]', message);
-    })
-    .finally(() => clearTimeout(timer));
+  publishPortalWebhook(payload.event, payload.companyId, payload.data);
 }

@@ -19,7 +19,8 @@ export type PortalWebhookEvent =
   | 'variation.created'
   | 'variation.updated'
   | 'rams.updated'
-  | 'ticket.updated';
+  | 'ticket.updated'
+  | 'plant_log.updated';
 
 export interface PortalWebhookEnvelope {
   event: PortalWebhookEvent;
