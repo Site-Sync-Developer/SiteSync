@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- SiteSync landing page v3.3 – 11 Dec 2026: whole site "Coming soon"; store badges non-clickable; launch waitlist (Supabase public.sitesync_waitlist) -->
+<!-- SiteSync landing page v3.4 – 11 Dec 2026: 26s video preview embedded; whole site "Coming soon"; store badges non-clickable; launch waitlist (Supabase public.sitesync_waitlist) -->
 <html lang="en-GB" class="no-js">
 <head>
 <meta charset="utf-8">
@@ -531,6 +531,20 @@ footer .logo{font-size:1rem}
 .hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 .mailto-fallback{font-size:.85rem;color:var(--muted);margin:0}
 @media (max-width:520px){.notify-row{flex-direction:column}.notify-row .btn{width:100%}}
+
+/* ===== v3.4 video preview ===== */
+.vid{background:linear-gradient(180deg,#3a0157 0%,#4a026e 100%);color:#fff;padding:84px 0 96px;position:relative;overflow:hidden}
+.vid::before{content:"";position:absolute;inset:-20% -10% auto auto;width:640px;height:640px;background:radial-gradient(closest-side,rgba(245,158,11,.16),transparent);pointer-events:none}
+.vid .wrap{position:relative;text-align:center}
+.vid .eyebrow{background:rgba(255,255,255,.12);color:#eadcf3}
+.vid h2{margin-bottom:.35em}
+.vid .lead{color:#e3cff0;margin:0 auto 34px}
+.vid-frame{max-width:980px;margin:0 auto;padding:10px;border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(245,158,11,.30) 55%,rgba(255,255,255,.10));box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.14) inset;backdrop-filter:blur(6px)}
+.vid-frame video{display:block;width:100%;aspect-ratio:16/9;border-radius:18px;background:#2e0147;object-fit:cover}
+.vid-cap{margin:18px 0 0;font-size:.95rem;color:#e3cff0}
+.btn-watch{gap:8px}
+.btn-watch svg{width:14px;height:14px;fill:currentColor}
+@media(max-width:640px){.vid{padding:56px 0 64px}.vid-frame{padding:6px;border-radius:18px}.vid-frame video{border-radius:13px}}
 </style>
 </head>
 <body>
@@ -577,6 +591,7 @@ footer .logo{font-size:1rem}
    <div class="cta">
     <a class="btn btn-light" href="#contact">Request a demo</a>
     <a class="btn btn-ghost" href="#contact">Register your interest</a>
+    <a class="btn btn-ghost btn-watch" id="watch-preview" href="#video-preview"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg>Watch 26s preview</a>
    </div>
    <div class="meta">Coming soon · iPhone, iPad &amp; Android · Built for UK contractors</div>
    <div class="chips" aria-label="Core features"><span class="chip-label">Core</span><span>GPS sign in/out</span><span>Fit to work</span><span>Fire roll call</span><span>Incidents</span><span>Timesheets &amp; payroll export</span><span>Team chat</span></div>
@@ -590,6 +605,16 @@ footer .logo{font-size:1rem}
 </header>
 
 <main id="main">
+<section class="vid" id="video-preview" aria-labelledby="vid-title">
+ <div class="wrap">
+  <span class="eyebrow">Preview</span>
+  <h2 id="vid-title">See SiteSync in Action</h2>
+  <p class="lead">Staff sign-in, digital RAMS, variations, plant and materials, in under half a minute.</p>
+  <div class="vid-frame"><video id="sitesync-video" controls playsinline preload="metadata" poster="assets/video-poster.jpg" aria-label="SiteSync 26-second product preview"><source src="assets/sitesync-preview.mp4" type="video/mp4">Your browser does not support HTML5 video. <a href="assets/sitesync-preview.mp4">Download the 26-second preview</a>.</video></div>
+  <p class="vid-cap">26-second walkthrough — sound on</p>
+ </div>
+</section>
+
 <section class="how" id="how">
  <div class="wrap">
   <div class="center reveal">
@@ -1057,5 +1082,19 @@ const CONTACT_EMAIL = 'tom@staff4dshiregroup.com';
   });
 })();
 </script>
+<script>
+/* v3.4: "Watch 26s preview" smooth-scrolls to the video and plays it (user gesture, so sound is allowed) */
+(function(){
+  const b=document.getElementById('watch-preview'),v=document.getElementById('sitesync-video');
+  if(!b||!v)return;
+  b.addEventListener('click',function(e){
+    e.preventDefault();
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('video-preview').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+    const p=v.play(); if(p&&p.catch)p.catch(function(){});
+  });
+})();
+</script>
+
 </body>
 </html>
