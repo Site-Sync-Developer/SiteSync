@@ -1,10 +1,12 @@
 import axiosInstance from './axiosInstance';
 import type { Project } from '../models';
 
-/** Create body: project fields plus legacy company resolution. */
-export type ProjectCreatePayload = Partial<Project> & {
+/** Create/update body. Nullable ids clear an assignment; omitted fields are left unchanged. */
+export type ProjectCreatePayload = Omit<Partial<Project>, 'supervisor_id' | 'assigned_staff_id'> & {
   created_by_user_id?: string;
   createdByUserId?: string;
+  supervisor_id?: string | null;
+  assigned_staff_id?: string | null;
 };
 
 export const projectsService = {
@@ -33,7 +35,7 @@ export const projectsService = {
     return data;
   },
 
-  async update(id: string, project: Partial<Project>): Promise<Project> {
+  async update(id: string, project: ProjectCreatePayload): Promise<Project> {
     const { data } = await axiosInstance.put<Project>(`/projects/${id}`, project);
     return data;
   },

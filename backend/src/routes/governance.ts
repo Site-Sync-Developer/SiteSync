@@ -37,7 +37,9 @@ router.get('/incidents-overview', async (_req, res) => {
       severity: { in: ['high', 'critical'] },
       user: { companyId: { not: null } },
     },
-    include: { user: { include: { company: true } } },
+    include: {
+      user: { select: { companyId: true, company: { select: { name: true } } } },
+    },
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
@@ -56,7 +58,10 @@ router.get('/incidents-overview', async (_req, res) => {
 
 router.get('/compliance-overview', async (_req, res) => {
   const records = await prisma.onboardingRecord.findMany({
-    include: { user: { include: { company: true } } },
+    select: {
+      completedAt: true,
+      user: { select: { companyId: true, company: { select: { name: true } } } },
+    },
   });
   const totals = new Map<string, { company_id: string; company_name: string; pending: number; completed: number }>();
   for (const record of records) {

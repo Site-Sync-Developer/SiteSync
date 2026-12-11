@@ -106,11 +106,21 @@ async function resolveStaffIds(
   companyId: string,
   ids: string[]
 ): Promise<{ ok: true; ids: string[] } | { ok: false; error: string }> {
+  const unique = Array.from(new Set(ids));
+  if (unique.length === 0) return { ok: true, ids: [] };
+  const users = await prisma.user.findMany({
+    where: { id: { in: unique }, companyId },
+    select: { id: true, role: true },
+  });
+  const byId = new Map(users.map((u) => [u.id, u]));
   const out: string[] = [];
-  for (const id of ids) {
-    const r = await resolveAssignedUser(companyId, id, ['staff', 'supervisor']);
-    if (!r.ok) return r;
-    if (r.id) out.push(r.id);
+  for (const id of unique) {
+    const u = byId.get(id);
+    if (!u) return { ok: false, error: 'Invalid user for assignment' };
+    if (u.role !== 'staff' && u.role !== 'supervisor') {
+      return { ok: false, error: 'User must have role: staff or supervisor' };
+    }
+    out.push(u.id);
   }
   return { ok: true, ids: out };
 }
@@ -198,9 +208,11 @@ router.post('/', async (req: AuthedRequest, res) => {
         : undefined;
 
   const supervisorRaw = body.supervisor_id ?? body.supervisorId;
-  const sup = await resolveAssignedUser(companyId, supervisorRaw, ['supervisor']);
+  const [sup, stf] = await Promise.all([
+    resolveAssignedUser(companyId, supervisorRaw, ['supervisor']),
+    resolveStaffIds(companyId, parseStaffIds(body) ?? []),
+  ]);
   if (!sup.ok) return res.status(400).json({ error: sup.error });
-  const stf = await resolveStaffIds(companyId, parseStaffIds(body) ?? []);
   if (!stf.ok) return res.status(400).json({ error: stf.error });
   if (sup.id && stf.ids.includes(sup.id)) {
     return res.status(400).json({ error: 'Supervisor and assigned staff must be different users' });
@@ -236,16 +248,17 @@ router.post('/', async (req: AuthedRequest, res) => {
     }
     throw err;
   }
-  await notifyProjectAssignment(req, {
-    projectName: p.name,
-    staffUserIds: p.assignedStaffIds,
-    supervisorUserId: p.supervisorId,
-  });
-
-  const companyUsers = await prisma.user.findMany({
-    where: { companyId, isActive: true },
-    select: { id: true },
-  });
+  const [, companyUsers] = await Promise.all([
+    notifyProjectAssignment(req, {
+      projectName: p.name,
+      staffUserIds: p.assignedStaffIds,
+      supervisorUserId: p.supervisorId,
+    }),
+    prisma.user.findMany({
+      where: { companyId, isActive: true },
+      select: { id: true },
+    }),
+  ]);
   await prisma.conversation.create({
     data: {
       companyId,
@@ -305,21 +318,18 @@ router.put('/:id', async (req: AuthedRequest, res) => {
   const companyId = existing.companyId;
   let supervisorIdUpdate: string | null | undefined;
   let assignedStaffIdsUpdate: string[] | undefined;
-  if (body.supervisor_id !== undefined || body.supervisorId !== undefined) {
-    const sup = await resolveAssignedUser(
-      companyId,
-      body.supervisor_id ?? body.supervisorId,
-      ['supervisor']
-    );
-    if (!sup.ok) return res.status(400).json({ error: sup.error });
-    supervisorIdUpdate = sup.id;
-  }
+  const supervisorRequested = body.supervisor_id !== undefined || body.supervisorId !== undefined;
   const requestedStaff = parseStaffIds(body);
-  if (requestedStaff !== undefined) {
-    const stf = await resolveStaffIds(companyId, requestedStaff);
-    if (!stf.ok) return res.status(400).json({ error: stf.error });
-    assignedStaffIdsUpdate = stf.ids;
-  }
+  const [sup, stf] = await Promise.all([
+    supervisorRequested
+      ? resolveAssignedUser(companyId, body.supervisor_id ?? body.supervisorId, ['supervisor'])
+      : Promise.resolve(null),
+    requestedStaff !== undefined ? resolveStaffIds(companyId, requestedStaff) : Promise.resolve(null),
+  ]);
+  if (sup && !sup.ok) return res.status(400).json({ error: sup.error });
+  if (stf && !stf.ok) return res.status(400).json({ error: stf.error });
+  if (sup) supervisorIdUpdate = sup.id;
+  if (stf) assignedStaffIdsUpdate = stf.ids;
   const nextSupervisorId =
     supervisorIdUpdate !== undefined ? supervisorIdUpdate : existing.supervisorId;
   const existingStaffIds = Array.from(

@@ -87,6 +87,10 @@ model User {
   xeroConnectionsAsConnector XeroConnection[] @relation("XeroConnectedBy")
   xeroOAuthPendings      XeroOAuthPending[]
   memberships            CompanyMembership[]
+
+  @@index([companyId])
+  @@index([companyId, deletedAt])
+  @@index([role])
 }
 
 /// Per-company access for a user (admins may belong to multiple companies).
@@ -98,6 +102,7 @@ model CompanyMembership {
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, companyId])
+  @@index([companyId])
   @@map("company_memberships")
 }
 
@@ -144,6 +149,11 @@ model Project {
   incidents       Incident[]
 
   @@unique([companyId, jobNumber])
+  @@index([companyId, deletedAt])
+  @@index([supervisorId])
+  @@index([assignedStaffId])
+  @@index([createdByUserId])
+  @@index([assignedStaffIds], type: Gin)
 }
 
 model CompanyInvitation {
@@ -157,6 +167,8 @@ model CompanyInvitation {
   usedAt    DateTime? @map("used_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
+  @@index([companyId])
+  @@index([email])
   @@map("company_invitations")
 }
 
@@ -189,6 +201,9 @@ model TimeEntry {
   approvedAt       DateTime? @map("approved_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, signInAt])
+  @@index([projectId])
 }
 
 model Conversation {
@@ -204,6 +219,9 @@ model Conversation {
 
   participants ConversationParticipant[]
   messages     Message[]
+
+  @@index([companyId, updatedAt])
+  @@index([projectId])
 }
 
 model ConversationParticipant {
@@ -213,6 +231,7 @@ model ConversationParticipant {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([conversationId, userId])
+  @@index([userId])
 }
 
 enum ConversationType {
@@ -232,6 +251,8 @@ model Message {
   attachmentUrl  String?  @map("attachment_url")
   readBy         String[] @default([]) @map("read_by")
   createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
 }
 
 model Notification {
@@ -245,6 +266,9 @@ model Notification {
   actionParams Json?   @map("action_params")
   read      Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([userId, read])
 }
 
 model JobCompletion {
@@ -258,6 +282,9 @@ model JobCompletion {
   status      JobCompletionStatus  @default(pending)
   createdAt   DateTime             @default(now()) @map("created_at")
   updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([projectId, status])
 }
 
 model Incident {
@@ -277,6 +304,11 @@ model Incident {
   resolvedAt  DateTime? @map("resolved_at")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([status, severity])
+  @@index([createdAt])
 }
 
 model Document {
@@ -290,6 +322,8 @@ model Document {
   verified    Boolean      @default(false)
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([userId])
 }
 
 model OnboardingRecord {
@@ -308,6 +342,7 @@ model OnboardingRecord {
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   @@unique([userId])
+  @@index([completedAt])
 }
 
 /// One row per company: company-scoped Xero tenant and encrypted tokens (never exposed to mobile clients).

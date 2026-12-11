@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { NavigationProp } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { onboardingService, useAuthContext } from '@sitesync/shared';
@@ -79,8 +80,13 @@ function RecordItem({
   );
 }
 
+type OnboardingNav = NavigationProp<{
+  OnboardingForm: { userId?: string } | undefined;
+  CisOnboarding: { userId?: string } | undefined;
+}>;
+
 export function OnboardingScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<OnboardingNav>();
   const queryClient = useQueryClient();
   const { user } = useAuthContext();
   const showTeamList =
@@ -115,14 +121,14 @@ export function OnboardingScreen() {
 
   const onOpenStandard = useCallback(
     (userId: string) => {
-      navigation.navigate('OnboardingForm' as never, { userId } as never);
+      navigation.navigate('OnboardingForm', { userId });
     },
     [navigation]
   );
 
   const onOpenCis = useCallback(
     (userId: string) => {
-      navigation.navigate('CisOnboarding' as never, { userId } as never);
+      navigation.navigate('CisOnboarding', { userId });
     },
     [navigation]
   );
@@ -139,14 +145,14 @@ export function OnboardingScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <TouchableOpacity
         style={styles.cardBtn}
-        onPress={() => navigation.navigate('OnboardingForm' as never)}
+        onPress={() => navigation.navigate('OnboardingForm')}
       >
         <Text style={styles.cardTitle}>Standard onboarding</Text>
         <Text style={styles.cardSub}>New starter details, qualifications, policies</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.cardBtn}
-        onPress={() => navigation.navigate('CisOnboarding' as never)}
+        onPress={() => navigation.navigate('CisOnboarding')}
       >
         <Text style={styles.cardTitle}>CIS onboarding</Text>
         <Text style={styles.cardSub}>Construction Industry Scheme (subcontractor)</Text>

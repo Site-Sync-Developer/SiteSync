@@ -13,6 +13,7 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
+  Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from '@react-navigation/native';
@@ -51,7 +52,7 @@ function UserAvatar({ user, size = 36 }: { user: User; size?: number }) {
   );
 }
 
-function UserRow({ item, onOpen }: { item: User; onOpen: (u: User) => void }) {
+const UserRow = React.memo(function UserRow({ item, onOpen }: { item: User; onOpen: (u: User) => void }) {
   return (
     <TouchableOpacity style={styles.item} onPress={() => onOpen(item)} activeOpacity={0.75}>
       <View style={styles.itemMain}>
@@ -71,7 +72,7 @@ function UserRow({ item, onOpen }: { item: User; onOpen: (u: User) => void }) {
       </View>
     </TouchableOpacity>
   );
-}
+});
 
 function UserEditModal({
   user,
@@ -321,12 +322,18 @@ export function UsersScreen() {
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         ListEmptyComponent={<Text style={styles.empty}>No users found.</Text>}
         renderItem={({ item }) => <UserRow item={item} onOpen={setSelected} />}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
       />
       {selected ? (
         <UserEditModal
           user={selected}
           onClose={() => setSelected(null)}
-          onSave={async (draft) => updateMutation.mutateAsync({ id: selected.id, draft })}
+          onSave={async (draft) => {
+            await updateMutation.mutateAsync({ id: selected.id, draft });
+          }}
           onDelete={confirmDelete}
           saving={updateMutation.isPending}
           deleting={deleteMutation.isPending}

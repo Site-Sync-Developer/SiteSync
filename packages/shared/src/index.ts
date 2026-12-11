@@ -20,3 +20,4 @@ export type { Capability } from "./roles/roleCapabilities";
 export { hasCapability, isElevatedRole } from "./roles/roleCapabilities";
 export { formatChatPresence } from "./chat/presence";
 export { RegisterExpoPush } from "./push/RegisterExpoPush";
+export { createAppQueryClient } from "./queryClient";

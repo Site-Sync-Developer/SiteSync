@@ -18,6 +18,7 @@ export async function reverseGeocodeAddress(lat: number, lng: number): Promise<s
         Accept: 'application/json',
         'User-Agent': 'sitesync-backend/1.0',
       },
+      signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
@@ -47,4 +48,28 @@ export async function reverseGeocodeAddress(lat: number, lng: number): Promise<s
   } catch {
     return null;
   }
+}
+
+/** Resolve a geocode if it finishes inside `budgetMs`; the original request keeps running. */
+export function geocodeWithinBudget(
+  lat: number,
+  lng: number,
+  budgetMs = 700
+): { quick: Promise<string | null>; pending: Promise<string | null> } {
+  const pending = reverseGeocodeAddress(lat, lng);
+  const quick = new Promise<string | null>((resolve) => {
+    let done = false;
+    const finish = (value: string | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), budgetMs);
+    pending.then(
+      (value) => finish(value),
+      () => finish(null)
+    );
+  });
+  return { quick, pending };
 }

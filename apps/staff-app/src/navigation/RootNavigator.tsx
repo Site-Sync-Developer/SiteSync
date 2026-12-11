@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
   getRequiresSupervisorProjectPick,
   getStoredActiveProjectId,
+  subscribeSupervisorProjectGate,
   useAuthContext,
 } from '@sitesync/shared';
 import { MainTabs } from './MainTabs';
@@ -59,15 +60,10 @@ export function RootNavigator() {
 
   useEffect(() => {
     if (!isAuthenticated || user?.role !== 'supervisor') return;
-    const timer = setInterval(async () => {
-      const [id, required] = await Promise.all([
-        getStoredActiveProjectId(),
-        getRequiresSupervisorProjectPick(),
-      ]);
-      setActiveProjectId(id);
-      setRequiresProjectPick(required);
-    }, 1000);
-    return () => clearInterval(timer);
+    return subscribeSupervisorProjectGate(({ projectId, requiresPick }) => {
+      setActiveProjectId((prev) => (prev === projectId ? prev : projectId));
+      setRequiresProjectPick((prev) => (prev === requiresPick ? prev : requiresPick));
+    });
   }, [isAuthenticated, user?.role]);
 
   if (loading || projectCheckLoading) {

@@ -116,6 +116,7 @@ export function SignInOutScreen() {
     queryKey: ['timesheets', user?.id],
     queryFn: () => timesheetsService.getByUserId(user!.id),
     enabled: !!user?.id,
+    staleTime: 0,
   });
 
   const openEntry = useMemo(
@@ -138,8 +139,10 @@ export function SignInOutScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      let active = true;
       if (user?.id) {
         void getFitDeclaration(user.id).then((saved) => {
+          if (!active) return;
           setFitDeclarationSaved(!!saved);
           setDeclaredFit(!!saved?.fit);
           setDeclaredSafe(!!saved?.noInjury && !!saved?.notFatigued);
@@ -150,6 +153,9 @@ export function SignInOutScreen() {
       } else if (!openEntry && selectedProject) {
         void signInPreview.refresh();
       }
+      return () => {
+        active = false;
+      };
     }, [
       openEntry,
       signOutProject,
@@ -198,8 +204,11 @@ export function SignInOutScreen() {
         setLocating(false);
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] });
+    onSuccess: (created) => {
+      queryClient.setQueryData<TimeEntry[]>(['timesheets', user?.id], (old) =>
+        old ? [created, ...old.filter((entry) => entry.id !== created.id)] : [created]
+      );
+      void queryClient.invalidateQueries({ queryKey: ['timesheets'] });
       Alert.alert('Signed in', 'You are now clocked in.');
     },
     onError: (err) => {
@@ -240,8 +249,11 @@ export function SignInOutScreen() {
         setLocating(false);
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] });
+    onSuccess: (updated) => {
+      queryClient.setQueryData<TimeEntry[]>(['timesheets', user?.id], (old) =>
+        old ? old.map((entry) => (entry.id === updated.id ? updated : entry)) : [updated]
+      );
+      void queryClient.invalidateQueries({ queryKey: ['timesheets'] });
       Alert.alert('Signed out', 'Your shift has been closed.');
     },
     onError: (err) => Alert.alert('Cannot sign out', getErrorMessage(err)),

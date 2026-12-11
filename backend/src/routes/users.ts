@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import type { UserRole } from '@prisma/client';
 import { prisma } from '../db';
 import type { AuthedRequest } from '../middleware/auth';
-import { authMiddleware, effectiveRole } from '../middleware/auth';
+import { authMiddleware, effectiveRole, invalidateAuthCache } from '../middleware/auth';
 import * as S from '../lib/serialize';
 import { claimEmail, freedEmail } from '../lib/userEmail';
 
@@ -41,7 +41,11 @@ router.get('/', async (req: AuthedRequest, res) => {
           ...(activeOnly ? { isActive: true } : {}),
           ...search,
         };
-  const users = await prisma.user.findMany({ where, orderBy: { createdAt: 'desc' } });
+  const users = await prisma.user.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+    select: S.publicUserSelect,
+  });
   res.json(users.map(S.user));
 });
 
@@ -59,14 +63,17 @@ router.get('/admins', async (req: AuthedRequest, res) => {
           companyId: req.companyId!,
           deletedAt: null,
         };
-  const admins = await prisma.user.findMany({
-    where,
-    orderBy: [{ companyId: 'asc' }, { createdAt: 'desc' }],
-  });
-  const memberships = await prisma.companyMembership.findMany({
-    where: { userId: { in: admins.map((u) => u.id) } },
-    include: { company: true },
-  });
+  const [admins, memberships] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      orderBy: [{ companyId: 'asc' }, { createdAt: 'desc' }],
+      select: S.publicUserSelect,
+    }),
+    prisma.companyMembership.findMany({
+      where: { user: where },
+      select: { userId: true, company: { select: { id: true, name: true } } },
+    }),
+  ]);
   const byUser = new Map<string, { id: string; name: string }[]>();
   for (const m of memberships) {
     const existing = byUser.get(m.userId) ?? [];
@@ -188,6 +195,7 @@ router.put('/:id', async (req: AuthedRequest, res) => {
       data: { role: user.role },
     });
   }
+  invalidateAuthCache(user.id);
   res.json(S.user(user));
 });
 
@@ -204,6 +212,7 @@ router.delete('/:id', async (req: AuthedRequest, res) => {
     where: { id: req.params.id },
     data: { deletedAt: new Date(), email: freedEmail(existing.email, existing.id) },
   });
+  invalidateAuthCache(existing.id);
   res.status(204).send();
 });
 
