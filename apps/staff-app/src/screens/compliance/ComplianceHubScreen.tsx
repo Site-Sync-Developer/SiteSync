@@ -4,7 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthContext } from '@sitesync/shared';
-import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import type { StaffDashboardSimpleRoute, StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import { openStaffDashboardRoute } from '../../navigation/openStaffDashboardRoute';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'ComplianceHub'>;
 
@@ -12,7 +13,7 @@ const items: {
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
-  route: Exclude<keyof StaffDashboardStackParamList, 'JobCompletionSubmit'>;
+  route: StaffDashboardSimpleRoute;
   roles?: Array<'admin' | 'supervisor'>;
 }[] = [
   {
@@ -64,7 +65,7 @@ export function ComplianceHubScreen() {
         <Pressable
           key={item.route}
           style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-          onPress={() => navigation.navigate(item.route)}
+          onPress={() => openStaffDashboardRoute(navigation, item.route)}
         >
           <View style={styles.iconWrap}>
             <Ionicons name={item.icon} size={24} color="#4a026f" />

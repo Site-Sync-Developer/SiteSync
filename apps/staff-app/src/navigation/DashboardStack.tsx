@@ -12,6 +12,7 @@ import { JobCompletionsScreen } from '../screens/jobCompletions/JobCompletionsSc
 import { JobCompletionSubmitScreen } from '../screens/jobCompletions/JobCompletionSubmitScreen';
 import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
 import { TimesheetExportScreen } from '../screens/exports/TimesheetExportScreen';
+import { FuelStationsScreen } from '../screens/fuelStations/FuelStationsScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
 export type StaffDashboardStackParamList = {
@@ -27,7 +28,15 @@ export type StaffDashboardStackParamList = {
   JobCompletionSubmit: { projectId: string; projectName: string };
   Incidents: undefined;
   TimesheetExport: undefined;
+  FuelStations: undefined;
 };
+
+/** Dashboard screens that can be opened without route params. */
+export type StaffDashboardSimpleRoute = {
+  [K in keyof StaffDashboardStackParamList]: undefined extends StaffDashboardStackParamList[K]
+    ? K
+    : never;
+}[keyof StaffDashboardStackParamList];
 
 const Stack = createNativeStackNavigator<StaffDashboardStackParamList>();
 
@@ -57,6 +66,7 @@ export function DashboardStack() {
       <Stack.Screen name="JobCompletionSubmit" component={JobCompletionSubmitScreen} options={{ title: 'Submit job completion' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incidents' }} />
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />
+      <Stack.Screen name="FuelStations" component={FuelStationsScreen} options={{ title: 'Fuel stations' }} />
     </Stack.Navigator>
   );
 }
