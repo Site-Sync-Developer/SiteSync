@@ -2,10 +2,11 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { chatService, useAuthContext } from '@sitesync/shared';
+import { chatService, materialListsService, useAuthContext, useCompanyContext } from '@sitesync/shared';
 import { DashboardStack } from './DashboardStack';
 import { ChatStack } from './ChatStack';
 import { SettingsStack } from './SettingsStack';
+import { MaterialsStack } from './MaterialsStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -19,12 +20,19 @@ const tabIcon = (name: keyof typeof Ionicons.glyphMap) => {
 
 export function MainTabs() {
   const { user } = useAuthContext();
+  const { activeCompanyId } = useCompanyContext();
   const uid = user?.id;
   const { data: unread = 0 } = useQuery({
     queryKey: ['chat', 'unread-count', uid],
     queryFn: () => chatService.getUnreadCount(),
     enabled: Boolean(uid),
   });
+  const { data: submittedLists = [] } = useQuery({
+    queryKey: ['material-lists', 'submitted-count', activeCompanyId ?? 'none'],
+    queryFn: () => materialListsService.list({ status: 'submitted' }),
+    enabled: Boolean(uid),
+  });
+  const pendingMaterials = submittedLists.length;
 
   return (
     <Tab.Navigator
@@ -44,6 +52,15 @@ export function MainTabs() {
         }}
       />
       <Tab.Screen
+        name="Materials"
+        component={MaterialsStack}
+        options={{
+          tabBarLabel: 'Materials',
+          tabBarIcon: tabIcon('cube-outline'),
+          tabBarBadge: pendingMaterials > 0 ? (pendingMaterials > 99 ? '99+' : pendingMaterials) : undefined,
+        }}
+      />
+      <Tab.Screen
         name="Chat"
         component={ChatStack}
         options={{
@@ -56,9 +73,15 @@ export function MainTabs() {
         name="Settings"
         component={SettingsStack}
         options={{
+          headerShown: false,
           tabBarLabel: 'Settings',
           tabBarIcon: tabIcon('settings-outline'),
         }}
+        listeners={({ navigation }) => ({
+          tabPress: () => {
+            navigation.navigate('Settings', { screen: 'Settings' });
+          },
+        })}
       />
     </Tab.Navigator>
   );

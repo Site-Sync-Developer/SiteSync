@@ -35,12 +35,27 @@ enum XeroConnectionStatus {
   reauth_required
 }
 
+enum MaterialListStatus {
+  submitted
+  ordered
+  delivered
+  cancelled
+}
+
+enum MaterialListPriority {
+  normal
+  urgent
+}
+
 model Company {
   id        String   @id @default(uuid())
   name      String
   isActive  Boolean  @default(true) @map("is_active")
   isSuspended Boolean @default(false) @map("is_suspended")
   isArchived Boolean @default(false) @map("is_archived")
+  /// Inbox that receives material lists. When empty, lists are emailed to active company admins.
+  contractsManagerEmail String? @map("contracts_manager_email")
+  contractsManagerName  String? @map("contracts_manager_name")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -48,6 +63,7 @@ model Company {
   memberships CompanyMembership[]
   projects    Project[]
   invitations CompanyInvitation[]
+  materialLists     MaterialList[]
   xeroConnection    XeroConnection?
   xeroOAuthPendings XeroOAuthPending[]
 }
@@ -87,6 +103,7 @@ model User {
   xeroConnectionsAsConnector XeroConnection[] @relation("XeroConnectedBy")
   xeroOAuthPendings      XeroOAuthPending[]
   memberships            CompanyMembership[]
+  materialListsSubmitted MaterialList[] @relation("MaterialListSubmittedBy")
 }
 
 /// Per-company access for a user (admins may belong to multiple companies).
@@ -142,6 +159,7 @@ model Project {
   conversations   Conversation[]
   jobCompletions  JobCompletion[]
   incidents       Incident[]
+  materialLists   MaterialList[]
 
   @@unique([companyId, jobNumber])
 }
@@ -158,6 +176,46 @@ model CompanyInvitation {
   createdAt DateTime  @default(now()) @map("created_at")
 
   @@map("company_invitations")
+}
+
+model MaterialList {
+  id                String               @id @default(uuid())
+  companyId         String               @map("company_id")
+  company           Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId         String               @map("project_id")
+  project           Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submittedByUserId String               @map("submitted_by_user_id")
+  submittedBy       User                 @relation("MaterialListSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Cascade)
+  status            MaterialListStatus   @default(submitted)
+  priority          MaterialListPriority @default(normal)
+  neededBy          DateTime?            @map("needed_by")
+  /// Half-day or clock note shown with Deliver by, e.g. AM, PM, or 14:30.
+  deliverByNote     String?              @map("deliver_by_note")
+  notes             String?
+  managerNotes      String?              @map("manager_notes")
+  emailedTo         String?              @map("emailed_to")
+  emailedAt         DateTime?            @map("emailed_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  items MaterialListItem[]
+
+  @@index([companyId, projectId, createdAt])
+  @@map("material_lists")
+}
+
+model MaterialListItem {
+  id             String       @id @default(uuid())
+  materialListId String       @map("material_list_id")
+  materialList   MaterialList @relation(fields: [materialListId], references: [id], onDelete: Cascade)
+  name           String
+  quantity       Float
+  unit           String
+  notes          String?
+  sortOrder      Int          @default(0) @map("sort_order")
+
+  @@index([materialListId])
+  @@map("material_list_items")
 }
 
 model TimeEntry {

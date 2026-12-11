@@ -4,6 +4,7 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
+import { listenForNotificationOpens, navigationRef } from './src/navigation/notificationRouting';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -17,6 +18,11 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const queryClient = new QueryClient();
 
+function NotificationOpenListener() {
+  useEffect(() => listenForNotificationOpens(), []);
+  return null;
+}
+
 function AppContent() {
   const { loading } = useAuthContext();
 
@@ -29,8 +35,9 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <SocketProvider>
+        <NotificationOpenListener />
         <RegisterExpoPush />
         <RootNavigator />
       </SocketProvider>

@@ -1,19 +1,27 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import { useAuthContext } from '@sitesync/shared';
+import { ContractsManagerCard } from '../../components/ContractsManagerCard';
 
 export function SettingsScreen() {
   const { user, logout } = useAuthContext();
   const navigation = useNavigation();
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.profile}>
         <Text style={styles.name}>{user?.first_name} {user?.last_name}</Text>
         <Text style={styles.email}>{user?.email}</Text>
         <Text style={styles.role}>{user?.role}</Text>
       </View>
+      <ContractsManagerCard />
+      <TouchableOpacity
+        style={styles.linkButton}
+        onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'Materials' }))}
+      >
+        <Text style={styles.linkText}>Material lists</Text>
+      </TouchableOpacity>
       <TouchableOpacity
         style={styles.linkButton}
         onPress={() => navigation.navigate('Documents' as never)}
@@ -53,12 +61,13 @@ export function SettingsScreen() {
       <TouchableOpacity style={styles.logoutButton} onPress={logout}>
         <Text style={styles.logoutText}>Sign Out</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: '#f5f5f5' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
+  content: { padding: 24, paddingBottom: 40 },
   profile: { marginBottom: 32 },
   name: { fontSize: 20, fontWeight: 'bold', color: '#4a026f' },
   email: { fontSize: 14, color: '#707173', marginTop: 4 },

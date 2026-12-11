@@ -101,6 +101,16 @@ export function JobCompletionsScreen() {
                 {p.completed ? 'Completed' : 'In progress'} · {p.archived ? 'Archived' : 'Active'}
               </Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('MaterialListSubmit', {
+                  projectId: p.id,
+                  projectName: p.name,
+                })
+              }
+            >
+              <Text style={styles.materialLink}>Material list</Text>
+            </TouchableOpacity>
             {p.completed ? (
               <TouchableOpacity
                 style={[styles.approveBtn, archiveMutation.isPending && styles.buttonDisabled]}
@@ -172,6 +182,7 @@ const styles = StyleSheet.create({
     borderColor: '#e0e0e0',
   },
   projectText: { fontSize: 14, color: '#4a026f' },
+  materialLink: { fontSize: 13, color: '#4a026f', fontWeight: '700', marginTop: 8 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: '#4a026f', marginTop: 16, marginBottom: 8 },
   buttonDisabled: { opacity: 0.6 },
   approvalCard: {

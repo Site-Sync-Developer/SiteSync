@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, Platform, TextInput } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { projectsService } from '@sitesync/shared';
@@ -15,11 +15,13 @@ function ProjectItem({
   onEdit,
   onDelete,
   onArchive,
+  onMaterials,
 }: {
   item: Project;
   onEdit: (item: Project) => void;
   onDelete: (item: Project) => void;
   onArchive: (item: Project) => void;
+  onMaterials: (item: Project) => void;
 }) {
   return (
     <View style={styles.item}>
@@ -42,6 +44,9 @@ function ProjectItem({
         {item.completed ? 'Completed' : 'In progress'} · {item.archived ? 'Archived' : 'Active'}
       </Text>
       <View style={styles.row}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onMaterials(item)}>
+          <Text style={styles.actionText}>Materials</Text>
+        </TouchableOpacity>
         {item.completed ? (
           <TouchableOpacity style={styles.actionBtn} onPress={() => onArchive(item)}>
             <Text style={styles.actionText}>{item.archived ? 'Unarchive' : 'Archive'}</Text>
@@ -77,6 +82,15 @@ export function ProjectsScreen() {
 
   const onEdit = (item: Project) => {
     navigation.navigate('CreateProject', { projectId: item.id });
+  };
+
+  const onMaterials = (item: Project) => {
+    navigation.dispatch(
+      CommonActions.navigate({
+        name: 'Materials',
+        params: { screen: 'MaterialLists', params: { projectId: item.id } },
+      })
+    );
   };
 
   const onArchive = (item: Project) => {
@@ -132,7 +146,7 @@ export function ProjectsScreen() {
         data={filteredProjects}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} />
+          <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} onMaterials={onMaterials} />
         )}
       />
     </View>

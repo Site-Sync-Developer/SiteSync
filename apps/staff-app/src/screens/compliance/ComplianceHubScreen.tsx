@@ -12,7 +12,7 @@ const items: {
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
-  route: keyof StaffDashboardStackParamList;
+  route: 'FitToWork' | 'Rams' | 'ToolboxTalk' | 'FireRoll';
   roles?: Array<'admin' | 'supervisor'>;
 }[] = [
   {

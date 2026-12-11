@@ -22,6 +22,14 @@ export const companiesService = {
     return data;
   },
 
+  async updateSettings(
+    id: string,
+    settings: { contracts_manager_email?: string | null; contracts_manager_name?: string | null }
+  ): Promise<Company> {
+    const { data } = await axiosInstance.put<Company>(`/companies/${id}/settings`, settings);
+    return data;
+  },
+
   async updateStatus(
     id: string,
     status: { is_active?: boolean; is_suspended?: boolean; is_archived?: boolean }

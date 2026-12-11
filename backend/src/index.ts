@@ -42,12 +42,65 @@ io.use((socket, next) => {
   }
 });
 
+async function joinCompanyRooms(socket: { join: (room: string) => void }, userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      role: true,
+      companyId: true,
+      memberships: { select: { companyId: true } },
+    },
+  });
+  if (!user) return;
+  const ids = new Set<string>();
+  if (user.companyId) ids.add(user.companyId);
+  for (const membership of user.memberships) ids.add(membership.companyId);
+  for (const id of ids) socket.join(`company:${id}`);
+}
+
+async function joinCompanyIfAllowed(
+  socket: { join: (room: string) => void },
+  userId: string,
+  companyId: unknown
+) {
+  if (typeof companyId !== 'string' || !companyId.trim()) return;
+  const id = companyId.trim();
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, companyId: true },
+  });
+  if (!user) return;
+  if (user.role === 'superadmin') {
+    const company = await prisma.company.findUnique({ where: { id }, select: { id: true } });
+    if (company) socket.join(`company:${id}`);
+    return;
+  }
+  if (user.companyId === id) {
+    socket.join(`company:${id}`);
+    return;
+  }
+  const membership = await prisma.companyMembership.findUnique({
+    where: { userId_companyId: { userId, companyId: id } },
+    select: { companyId: true },
+  });
+  if (membership) socket.join(`company:${id}`);
+}
+
 io.on('connection', (socket) => {
   const userId = (socket.data as { userId: string }).userId;
   socket.join(`user:${userId}`);
+  void joinCompanyRooms(socket, userId).catch((err) => {
+    console.error('[socket] company room join failed', err);
+  });
 
   socket.on('join-user-room', (uid: string) => {
     if (uid === userId) socket.join(`user:${uid}`);
+  });
+
+  socket.on('join-company', (companyId: string) => {
+    void joinCompanyIfAllowed(socket, userId, companyId).catch((err) => {
+      console.error('[socket] join-company failed', err);
+    });
   });
 
   socket.on('join-conversation', (conversationId: string) => {

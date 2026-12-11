@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
 import { getStoredToken } from '../utils/storage';
-import { initSocket, disconnectSocket } from '../socket/socketClient';
+import { initSocket, disconnectSocket, setSocketCompany } from '../socket/socketClient';
 
 /**
  * Owns the app-wide socket connection and keeps React Query caches fresh from socket events,
@@ -29,17 +29,23 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     };
     const refreshNotifications = () =>
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    const refreshMaterialLists = () =>
+      void queryClient.invalidateQueries({ queryKey: ['material-lists'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
+      refreshMaterialLists();
     };
 
     getStoredToken().then((token) => {
       if (!mounted || !token) return;
+      if (user.company_id) setSocketCompany(user.company_id);
       const socket = initSocket(token, uid);
 
       socket.on('new-message', refreshChat);
       socket.on('new-notification', refreshNotifications);
+      socket.on('material_list:created', refreshMaterialLists);
+      socket.on('material_list:updated', refreshMaterialLists);
       // After a (re)connect, catch up on anything missed while offline.
       socket.on('connect', refreshAll);
 
@@ -53,6 +59,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       detach = () => {
         socket.off('new-message', refreshChat);
         socket.off('new-notification', refreshNotifications);
+        socket.off('material_list:created', refreshMaterialLists);
+        socket.off('material_list:updated', refreshMaterialLists);
         socket.off('connect', refreshAll);
         sub.remove();
       };

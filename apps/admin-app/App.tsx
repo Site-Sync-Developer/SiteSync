@@ -12,10 +12,13 @@ import {
   AuthProvider,
   CompanyProvider,
   useAuthContext,
+  useCompanyContext,
   SocketProvider,
   RegisterExpoPush,
+  setSocketCompany,
 } from '@sitesync/shared';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { listenForNotificationOpens, navigationRef } from './src/navigation/notificationRouting';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -50,6 +53,19 @@ const linking: LinkingOptions<ReactNavigation.RootParamList> = {
   },
 };
 
+function JoinActiveCompanyRoom() {
+  const { activeCompanyId } = useCompanyContext();
+  useEffect(() => {
+    if (activeCompanyId) setSocketCompany(activeCompanyId);
+  }, [activeCompanyId]);
+  return null;
+}
+
+function NotificationOpenListener() {
+  useEffect(() => listenForNotificationOpens(), []);
+  return null;
+}
+
 function AppContent() {
   const { loading } = useAuthContext();
 
@@ -62,8 +78,10 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer linking={linking}>
+    <NavigationContainer linking={linking} ref={navigationRef}>
       <SocketProvider>
+        <JoinActiveCompanyRoom />
+        <NotificationOpenListener />
         <RegisterExpoPush />
         <RootNavigator />
       </SocketProvider>

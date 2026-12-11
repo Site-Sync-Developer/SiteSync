@@ -106,7 +106,14 @@ export function DashboardScreen() {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
-    route: keyof StaffDashboardStackParamList;
+    route:
+      | 'SignInOut'
+      | 'Timesheets'
+      | 'ToolboxTalk'
+      | 'Jobs'
+      | 'MaterialLists'
+      | 'Incidents'
+      | 'TimesheetExport';
   }[] = [
     {
       title: 'Sign in / out',
@@ -131,6 +138,12 @@ export function DashboardScreen() {
       subtitle: isSupervisor ? 'Approve pending submissions' : 'Submit work done',
       icon: 'construct-outline',
       route: 'Jobs',
+    },
+    {
+      title: 'Material list',
+      subtitle: 'Send materials to the Contracts Manager',
+      icon: 'cube-outline',
+      route: 'MaterialLists',
     },
     { title: 'Incidents', subtitle: 'Report an issue', icon: 'warning-outline', route: 'Incidents' },
     { title: 'Export timesheets', subtitle: 'PDF / CSV', icon: 'download-outline', route: 'TimesheetExport' },
