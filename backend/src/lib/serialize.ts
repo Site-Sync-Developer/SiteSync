@@ -10,6 +10,8 @@ import type {
   Incident,
   Document,
   OnboardingRecord,
+  MaterialList,
+  MaterialListItem,
 } from '@prisma/client';
 
 /** iOS (ATS) refuses http:// images; upgrade any non-local http URL to https. */
@@ -73,6 +75,8 @@ export function company(c: Company) {
     is_active: c.isActive,
     is_suspended: c.isSuspended,
     is_archived: c.isArchived,
+    contracts_manager_email: c.contractsManagerEmail ?? null,
+    contracts_manager_name: c.contractsManagerName ?? null,
     created_at: c.createdAt.toISOString(),
     updated_at: c.updatedAt.toISOString(),
   };
@@ -190,6 +194,82 @@ export function notification(n: Notification) {
     action_params: n.actionParams ?? undefined,
     read: n.read,
     created_at: n.createdAt.toISOString(),
+  };
+}
+
+export function materialListItem(item: MaterialListItem) {
+  return {
+    id: item.id,
+    material_list_id: item.materialListId,
+    name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    notes: item.notes ?? undefined,
+    sort_order: item.sortOrder,
+  };
+}
+
+export function deliverByLabel(neededBy: Date | null | undefined, note: string | null | undefined): string {
+  const extra = note?.trim() || '';
+  if (!neededBy && !extra) return 'Not set';
+  const datePart = neededBy
+    ? neededBy.toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Europe/London',
+      })
+    : '';
+  if (datePart && extra) return `${datePart}, ${extra}`;
+  return datePart || extra;
+}
+
+export function materialList(
+  list: MaterialList & {
+    items?: MaterialListItem[];
+    project?: { name: string; jobNumber: string | null; address: string | null } | null;
+    submittedBy?: { firstName: string; lastName: string } | null;
+  }
+) {
+  const submittedByName = list.submittedBy
+    ? `${list.submittedBy.firstName} ${list.submittedBy.lastName}`.trim()
+    : undefined;
+  return {
+    id: list.id,
+    company_id: list.companyId,
+    project_id: list.projectId,
+    project_name: list.project?.name,
+    project_job_number: list.project?.jobNumber ?? undefined,
+    project_address: list.project?.address ?? undefined,
+    submitted_by_user_id: list.submittedByUserId,
+    submitted_by_name: submittedByName || undefined,
+    status: list.status,
+    priority: list.priority,
+    needed_by: list.neededBy?.toISOString(),
+    deliver_by: list.neededBy?.toISOString(),
+    deliver_by_note: list.deliverByNote ?? undefined,
+    deliver_by_label: deliverByLabel(list.neededBy, list.deliverByNote),
+    notes: list.notes ?? undefined,
+    manager_notes: list.managerNotes ?? undefined,
+    emailed_to: list.emailedTo ?? undefined,
+    emailed_at: list.emailedAt?.toISOString(),
+    created_at: list.createdAt.toISOString(),
+    updated_at: list.updatedAt.toISOString(),
+    items: (list.items ?? []).map(materialListItem),
+  };
+}
+
+/** Socket and portal webhook body. `deliverBy` is listed first so office systems can read it directly. */
+export function materialListEventPayload(
+  list: Parameters<typeof materialList>[0]
+) {
+  const data = materialList(list);
+  return {
+    deliverBy: data.deliver_by ?? null,
+    deliverByNote: data.deliver_by_note ?? null,
+    deliverByLabel: data.deliver_by_label,
+    ...data,
   };
 }
 

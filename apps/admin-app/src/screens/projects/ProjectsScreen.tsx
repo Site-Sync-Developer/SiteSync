@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, Platform, TextInput } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { projectsService } from '@sitesync/shared';
@@ -15,11 +15,13 @@ const ProjectItem = React.memo(function ProjectItem({
   onEdit,
   onDelete,
   onArchive,
+  onMaterials,
 }: {
   item: Project;
   onEdit: (item: Project) => void;
   onDelete: (item: Project) => void;
   onArchive: (item: Project) => void;
+  onMaterials: (item: Project) => void;
 }) {
   return (
     <View style={styles.item}>
@@ -42,6 +44,9 @@ const ProjectItem = React.memo(function ProjectItem({
         {item.completed ? 'Completed' : 'In progress'} · {item.archived ? 'Archived' : 'Active'}
       </Text>
       <View style={styles.row}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onMaterials(item)}>
+          <Text style={styles.actionText}>Materials</Text>
+        </TouchableOpacity>
         {item.completed ? (
           <TouchableOpacity style={styles.actionBtn} onPress={() => onArchive(item)}>
             <Text style={styles.actionText}>{item.archived ? 'Unarchive' : 'Archive'}</Text>
@@ -82,6 +87,18 @@ export function ProjectsScreen() {
     [navigation]
   );
 
+  const onMaterials = useCallback(
+    (item: Project) => {
+      navigation.dispatch(
+        CommonActions.navigate({
+          name: 'Materials',
+          params: { screen: 'MaterialLists', params: { projectId: item.id } },
+        })
+      );
+    },
+    [navigation]
+  );
+
   const onArchive = useCallback(
     (item: Project) => {
       archiveMutation.mutate({ id: item.id, archived: !item.archived });
@@ -118,9 +135,15 @@ export function ProjectsScreen() {
 
   const renderProject = useCallback(
     ({ item }: { item: Project }) => (
-      <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} />
+      <ProjectItem
+        item={item}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onArchive={onArchive}
+        onMaterials={onMaterials}
+      />
     ),
-    [onEdit, onDelete, onArchive]
+    [onEdit, onDelete, onArchive, onMaterials]
   );
 
   if (isLoading) return <View style={styles.centered}><Text>Loading...</Text></View>;

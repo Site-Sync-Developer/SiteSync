@@ -137,6 +137,12 @@ export function DashboardScreen() {
       icon: 'construct-outline',
       route: 'Jobs',
     },
+    {
+      title: 'Material list',
+      subtitle: 'Send materials to the Contracts Manager',
+      icon: 'cube-outline',
+      route: 'MaterialLists',
+    },
     { title: 'Incidents', subtitle: 'Report an issue', icon: 'warning-outline', route: 'Incidents' },
     {
       title: 'Fuel stations',

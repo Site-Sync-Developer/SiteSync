@@ -13,6 +13,8 @@ import { JobCompletionSubmitScreen } from '../screens/jobCompletions/JobCompleti
 import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
 import { TimesheetExportScreen } from '../screens/exports/TimesheetExportScreen';
 import { FuelStationsScreen } from '../screens/fuelStations/FuelStationsScreen';
+import { MaterialListsScreen } from '../screens/materialLists/MaterialListsScreen';
+import { MaterialListSubmitScreen } from '../screens/materialLists/MaterialListSubmitScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
 export type StaffDashboardStackParamList = {
@@ -26,6 +28,8 @@ export type StaffDashboardStackParamList = {
   FireRoll: undefined;
   Jobs: undefined;
   JobCompletionSubmit: { projectId: string; projectName: string };
+  MaterialLists: { projectId?: string } | undefined;
+  MaterialListSubmit: { projectId?: string; projectName?: string } | undefined;
   Incidents: undefined;
   TimesheetExport: undefined;
   FuelStations: undefined;
@@ -63,6 +67,12 @@ export function DashboardStack() {
       <Stack.Screen name="ToolboxTalk" component={ToolboxTalkScreen} options={{ title: 'Toolbox talks' }} />
       <Stack.Screen name="FireRoll" component={FireRollScreen} options={{ title: 'Fire roll call' }} />
       <Stack.Screen name="Jobs" component={JobCompletionsScreen} options={{ title: 'Job completions' }} />
+      <Stack.Screen name="MaterialLists" component={MaterialListsScreen} options={{ title: 'Material lists' }} />
+      <Stack.Screen
+        name="MaterialListSubmit"
+        component={MaterialListSubmitScreen}
+        options={{ title: 'Send material list' }}
+      />
       <Stack.Screen name="JobCompletionSubmit" component={JobCompletionSubmitScreen} options={{ title: 'Submit job completion' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incidents' }} />
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />

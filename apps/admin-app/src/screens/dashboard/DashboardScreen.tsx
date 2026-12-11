@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigation } from '@react-navigation/native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -18,6 +18,7 @@ import {
   projectsService,
   timesheetsService,
   jobCompletionsService,
+  materialListsService,
 } from '@sitesync/shared';
 import type { DashboardStackParamList } from '../../navigation/DashboardStack';
 
@@ -62,6 +63,10 @@ export function DashboardScreen() {
   const { data: jobs = [] } = useQuery({
     queryKey: ['job-completions'],
     queryFn: () => jobCompletionsService.getAll(),
+  });
+  const { data: submittedMaterialLists = [] } = useQuery({
+    queryKey: ['material-lists', 'submitted-count', activeCompany?.id ?? 'none'],
+    queryFn: () => materialListsService.list({ status: 'submitted' }),
   });
   const visibleUsers = useMemo(() => users.filter((u) => u.role !== 'superadmin'), [users]);
 
@@ -236,6 +241,25 @@ export function DashboardScreen() {
         </View>
       )}
 
+      <Pressable
+        style={({ pressed }) => [styles.materialBanner, pressed && styles.liveJobCardPressed]}
+        onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'Materials' }))}
+      >
+        <View style={styles.materialBannerText}>
+          <Text style={styles.materialBannerTitle}>Material lists</Text>
+          <Text style={styles.materialBannerSubtitle}>
+            {submittedMaterialLists.length === 0
+              ? 'Nothing waiting. New lists from site appear here live.'
+              : `${submittedMaterialLists.length} submitted and waiting to be ordered`}
+          </Text>
+        </View>
+        <View style={styles.materialCount}>
+          <Text style={styles.materialCountText}>
+            {submittedMaterialLists.length > 99 ? '99+' : submittedMaterialLists.length}
+          </Text>
+        </View>
+      </Pressable>
+
       <Text style={styles.sectionTitle}>Quick access</Text>
       <View style={styles.quickGrid}>
         {menuItems.map((item) => (
@@ -327,6 +351,27 @@ const styles = StyleSheet.create({
   },
   statValue: { fontSize: 28, fontWeight: 'bold', color: '#4a026f', textAlign: 'center' },
   statLabel: { fontSize: 13, color: '#707173', marginTop: 4, textAlign: 'center' },
+  materialBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#4a026f',
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 20,
+  },
+  materialBannerText: { flex: 1, paddingRight: 12 },
+  materialBannerTitle: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  materialBannerSubtitle: { color: '#eadcf5', fontSize: 13, marginTop: 4, lineHeight: 18 },
+  materialCount: {
+    minWidth: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  materialCountText: { color: '#4a026f', fontWeight: '800', fontSize: 16 },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',

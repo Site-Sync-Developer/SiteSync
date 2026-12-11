@@ -12,7 +12,9 @@ export type PortalWebhookEvent =
   | 'project.created'
   | 'project.updated'
   | 'timesheet.created'
-  | 'timesheet.updated';
+  | 'timesheet.updated'
+  | 'material_list.created'
+  | 'material_list.updated';
 
 export interface PortalWebhookEnvelope {
   event: PortalWebhookEvent;
@@ -195,4 +197,25 @@ export function notifyTimesheetChange(
     companyId: resolved,
     data: timesheetWebhookData(entry),
   });
+}
+
+/**
+ * Generic signed portal event. Used by material lists and later modules.
+ * Same envelope, signature, and no-op rules as project and timesheet events.
+ */
+export function publishPortalWebhook(
+  event: PortalWebhookEvent,
+  companyId: string,
+  data: unknown
+): void {
+  const resolved = trimmed(companyId);
+  if (!resolved) {
+    console.warn(`[portal-webhook] ${event} skipped: missing companyId`);
+    return;
+  }
+  const payload =
+    data != null && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : { value: data };
+  schedulePortalWebhook({ event, companyId: resolved, data: payload });
 }

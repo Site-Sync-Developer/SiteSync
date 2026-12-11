@@ -91,6 +91,13 @@ export function NotificationsScreen() {
   const attendToNotification = (item: Notification) => {
     if (!item.action_route) return;
     if (!item.read) markReadMutation.mutate(item.id);
+    if (item.action_route === 'MaterialLists' || item.action_route === 'Materials') {
+      navigation.navigate('Materials', {
+        screen: 'MaterialLists',
+        params: item.action_params ?? undefined,
+      });
+      return;
+    }
     try {
       navigation.navigate('Home', {
         screen: item.action_route,
