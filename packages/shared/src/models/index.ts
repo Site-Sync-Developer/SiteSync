@@ -5,6 +5,8 @@ export * from './timesheet';
 export * from './chat';
 export * from './notification';
 export * from './jobCompletion';
+export * from './variation';
+export * from './projectWorkItem';
 export * from './incident';
 export * from './document';
 export * from './onboarding';

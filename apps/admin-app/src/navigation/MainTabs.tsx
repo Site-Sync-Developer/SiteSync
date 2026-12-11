@@ -2,11 +2,12 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { chatService, materialListsService, useAuthContext, useCompanyContext } from '@sitesync/shared';
+import { chatService, materialListsService, useAuthContext, useCompanyContext, variationsService } from '@sitesync/shared';
 import { DashboardStack } from './DashboardStack';
 import { ChatStack } from './ChatStack';
 import { SettingsStack } from './SettingsStack';
 import { MaterialsStack } from './MaterialsStack';
+import { VariationsStack } from './VariationsStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -34,6 +35,11 @@ export function MainTabs() {
     enabled: Boolean(uid),
   });
   const pendingMaterials = submittedLists.length;
+  const { data: submittedVariations = [] } = useQuery({
+    queryKey: ['variations', 'badge', activeCompanyId],
+    queryFn: () => variationsService.getAll({ status: 'submitted' }),
+    enabled: Boolean(uid),
+  });
 
   return (
     <Tab.Navigator
@@ -59,6 +65,20 @@ export function MainTabs() {
           tabBarLabel: 'Materials',
           tabBarIcon: tabIcon('cube-outline'),
           tabBarBadge: pendingMaterials > 0 ? (pendingMaterials > 99 ? '99+' : pendingMaterials) : undefined,
+        }}
+      />
+      <Tab.Screen
+        name="Variations"
+        component={VariationsStack}
+        options={{
+          tabBarLabel: 'Variations',
+          tabBarIcon: tabIcon('document-text-outline'),
+          tabBarBadge:
+            submittedVariations.length > 0
+              ? submittedVariations.length > 99
+                ? '99+'
+                : submittedVariations.length
+              : undefined,
         }}
       />
       <Tab.Screen

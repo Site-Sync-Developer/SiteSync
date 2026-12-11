@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
+import { useOptionalCompanyContext } from './CompanyContext';
 import { getStoredToken, getStoredActiveCompanyId } from '../utils/storage';
 import { initSocket, disconnectSocket, setSocketCompany } from '../socket/socketClient';
 
@@ -11,6 +12,10 @@ import { initSocket, disconnectSocket, setSocketCompany } from '../socket/socket
  */
 export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated } = useAuthContext();
+  const company = useOptionalCompanyContext();
+  const companyId = company?.activeCompanyId ?? null;
+  const companyIdRef = useRef<string | null>(companyId);
+  companyIdRef.current = companyId;
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -33,19 +38,27 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ['material-lists'] });
     const refreshVehicles = () => void queryClient.invalidateQueries({ queryKey: ['vehicles'] });
     const refreshPlantLogs = () => void queryClient.invalidateQueries({ queryKey: ['plant-logs'] });
+    const refreshVariations = () => void queryClient.invalidateQueries({ queryKey: ['variations'] });
+    const refreshWorks = () => void queryClient.invalidateQueries({ queryKey: ['project-works'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
       refreshMaterialLists();
       refreshVehicles();
       refreshPlantLogs();
+      refreshVariations();
+      refreshWorks();
+    };
+    const joinCompany = () => {
+      const id = companyIdRef.current;
+      if (id) setSocketCompany(id);
     };
 
     getStoredToken().then(async (token) => {
       if (!mounted || !token) return;
-      const companyId = (await getStoredActiveCompanyId()) || user.company_id;
+      const storedCompanyId = (await getStoredActiveCompanyId()) || user.company_id;
       if (!mounted) return;
-      if (companyId) setSocketCompany(companyId);
+      setSocketCompany(companyIdRef.current || storedCompanyId);
       const socket = initSocket(token, uid);
 
       socket.on('new-message', refreshChat);
@@ -54,10 +67,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socket.on('material_list:updated', refreshMaterialLists);
       socket.on('vehicle:updated', refreshVehicles);
       socket.on('plant_log:updated', refreshPlantLogs);
-      // After a (re)connect, catch up on anything missed while offline.
+      socket.on('variation:created', refreshVariations);
+      socket.on('variation:updated', refreshVariations);
+      socket.on('project_works:updated', refreshWorks);
       socket.on('connect', refreshAll);
+      socket.on('connect', joinCompany);
+      joinCompany();
 
-      // Mobile OSes drop sockets in the background: reconnect and catch up on resume.
       const sub = AppState.addEventListener('change', (state) => {
         if (state !== 'active') return;
         if (!socket.connected) socket.connect();
@@ -71,7 +87,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket.off('material_list:updated', refreshMaterialLists);
         socket.off('vehicle:updated', refreshVehicles);
         socket.off('plant_log:updated', refreshPlantLogs);
+        socket.off('variation:created', refreshVariations);
+        socket.off('variation:updated', refreshVariations);
+        socket.off('project_works:updated', refreshWorks);
         socket.off('connect', refreshAll);
+        socket.off('connect', joinCompany);
         sub.remove();
       };
     });
@@ -82,6 +102,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       disconnectSocket();
     };
   }, [isAuthenticated, user?.id, user?.company_id, queryClient]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !companyId) return;
+    setSocketCompany(companyId);
+  }, [isAuthenticated, companyId]);
 
   return <>{children}</>;
 }

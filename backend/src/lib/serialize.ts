@@ -13,6 +13,8 @@ import type {
   MaterialList,
   MaterialListItem,
   PlantLog,
+  Variation,
+  ProjectWorkItem,
 } from '@prisma/client';
 
 /** iOS (ATS) refuses http:// images; upgrade any non-local http URL to https. */
@@ -271,6 +273,65 @@ export function materialListEventPayload(
     deliverByNote: data.deliver_by_note ?? null,
     deliverByLabel: data.deliver_by_label,
     ...data,
+  };
+}
+
+type VariationRow = Variation & {
+  project?: { name: string; jobNumber: string | null } | null;
+  submittedBy?: { firstName: string; lastName: string } | null;
+};
+
+export function variation(v: VariationRow, opts?: { includeSignature?: boolean }) {
+  const submittedByName = v.submittedBy
+    ? `${v.submittedBy.firstName} ${v.submittedBy.lastName}`.trim()
+    : undefined;
+  return {
+    id: v.id,
+    company_id: v.companyId,
+    project_id: v.projectId,
+    project_name: v.project?.name,
+    job_number: v.project?.jobNumber ?? undefined,
+    submitted_by_user_id: v.submittedByUserId,
+    submitted_by_name: submittedByName || undefined,
+    reviewed_by_user_id: v.reviewedByUserId ?? undefined,
+    variation_number: v.variationNumber,
+    title: v.title,
+    description: v.description,
+    instructed_by: v.instructedBy ?? undefined,
+    labour_hours: v.labourHours ?? undefined,
+    materials_summary: v.materialsSummary ?? undefined,
+    estimated_value: v.estimatedValue ?? undefined,
+    photo_urls: (v.photoUrls ?? []).map((url) => secureUrl(url) ?? url),
+    client_signer_name: v.clientSignerName ?? undefined,
+    has_client_signature: Boolean(v.clientSignatureData),
+    client_signature_data: opts?.includeSignature ? v.clientSignatureData ?? undefined : undefined,
+    client_signed_at: v.clientSignedAt?.toISOString(),
+    status: v.status,
+    office_notes: v.officeNotes ?? undefined,
+    reviewed_at: v.reviewedAt?.toISOString(),
+    added_to_works_at: v.addedToWorksAt?.toISOString(),
+    added_to_works: Boolean(v.addedToWorksAt),
+    created_at: v.createdAt.toISOString(),
+    updated_at: v.updatedAt.toISOString(),
+  };
+}
+
+export function projectWorkItem(item: ProjectWorkItem) {
+  return {
+    id: item.id,
+    company_id: item.companyId,
+    project_id: item.projectId,
+    variation_id: item.variationId ?? undefined,
+    variation_number: item.variationNumber ?? undefined,
+    title: item.title,
+    description: item.description ?? undefined,
+    status: item.status,
+    sort_order: item.sortOrder,
+    added_by_user_id: item.addedByUserId ?? undefined,
+    completed_by_user_id: item.completedByUserId ?? undefined,
+    completed_at: item.completedAt?.toISOString(),
+    created_at: item.createdAt.toISOString(),
+    updated_at: item.updatedAt.toISOString(),
   };
 }
 

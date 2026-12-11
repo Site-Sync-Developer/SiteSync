@@ -19,6 +19,7 @@ import type { TimeEntry } from '@sitesync/shared';
 import type { StaffDashboardSimpleRoute, StaffDashboardStackParamList } from '../../navigation/DashboardStack';
 import { openStaffDashboardRoute } from '../../navigation/openStaffDashboardRoute';
 import { AssignedVehicleCard } from '../../components/AssignedVehicleCard';
+import { useVariationPushLink } from '../../navigation/useVariationPushLink';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'DashboardHome'>;
 
@@ -34,6 +35,7 @@ function LiveClock() {
 export function DashboardScreen() {
   const { user } = useAuthContext();
   const navigation = useNavigation<Nav>();
+  useVariationPushLink();
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
   const isSupervisor = user?.role === 'supervisor';
@@ -124,7 +126,7 @@ export function DashboardScreen() {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
-    route: StaffDashboardSimpleRoute;
+    route: StaffDashboardSimpleRoute | 'VariationsTab';
   }[] = [
     {
       title: 'Sign in / out',
@@ -166,6 +168,12 @@ export function DashboardScreen() {
             : 'Kit on your jobs',
       icon: 'construct-outline',
       route: 'PlantLog',
+    },
+    {
+      title: 'Variations',
+      subtitle: 'Extra works and daywork sign-off',
+      icon: 'document-text-outline',
+      route: 'VariationsTab',
     },
     { title: 'Incidents', subtitle: 'Report an issue', icon: 'warning-outline', route: 'Incidents' },
     {
@@ -248,7 +256,13 @@ export function DashboardScreen() {
           <Pressable
             key={item.route}
             style={({ pressed }) => [styles.quickCardOuter, pressed && styles.quickCardPressed]}
-            onPress={() => openStaffDashboardRoute(navigation, item.route)}
+            onPress={() => {
+              if (item.route === 'VariationsTab') {
+                navigation.getParent()?.navigate('Variations');
+                return;
+              }
+              openStaffDashboardRoute(navigation, item.route);
+            }}
           >
             <LinearGradient
               colors={['#e8ddfa', '#d4c4ec', '#c5b0e0']}

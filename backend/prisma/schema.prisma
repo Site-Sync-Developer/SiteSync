@@ -21,6 +21,20 @@ enum JobCompletionStatus {
   approved
 }
 
+enum VariationStatus {
+  submitted
+  approved
+  priced
+  invoiced
+  rejected
+}
+
+enum ProjectWorkItemStatus {
+  pending
+  in_progress
+  completed
+}
+
 enum DocumentType {
   cscs
   health_safety
@@ -67,6 +81,8 @@ model Company {
   vehicles    Vehicle[]
   vehicleAssignmentHistory VehicleAssignmentHistory[]
   plantLogs   PlantLog[]
+  variations  Variation[]
+  workItems   ProjectWorkItem[]
   xeroConnection    XeroConnection?
   xeroOAuthPendings XeroOAuthPending[]
 }
@@ -96,6 +112,10 @@ model User {
   messagesSent           Message[]
   notifications          Notification[]
   jobCompletions         JobCompletion[]
+  variationsSubmitted    Variation[] @relation("VariationSubmittedBy")
+  variationsReviewed     Variation[] @relation("VariationReviewedBy")
+  workItemsAdded         ProjectWorkItem[] @relation("WorkItemAddedBy")
+  workItemsCompleted     ProjectWorkItem[] @relation("WorkItemCompletedBy")
   incidents              Incident[]
   incidentsResolved      Incident[] @relation("IncidentResolvedBy")
   documents              Document[]
@@ -171,6 +191,8 @@ model Project {
   timeEntries     TimeEntry[]
   conversations   Conversation[]
   jobCompletions  JobCompletion[]
+  variations      Variation[]
+  workItems       ProjectWorkItem[]
   incidents       Incident[]
   materialLists   MaterialList[]
   plantLogs       PlantLog[]
@@ -451,6 +473,68 @@ model JobCompletion {
   updatedAt   DateTime             @updatedAt @map("updated_at")
 
   @@index([userId])
+  @@index([projectId, status])
+}
+
+/// Extra works / daywork captured on site and priced by the office.
+model Variation {
+  id                  String          @id @default(uuid())
+  companyId           String          @map("company_id")
+  company             Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId           String          @map("project_id")
+  project             Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submittedByUserId   String          @map("submitted_by_user_id")
+  submittedBy         User            @relation("VariationSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Cascade)
+  reviewedByUserId    String?         @map("reviewed_by_user_id")
+  reviewedBy          User?           @relation("VariationReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  variationNumber     String          @map("variation_number")
+  title               String
+  description         String
+  instructedBy        String?         @map("instructed_by")
+  labourHours         Float?          @map("labour_hours")
+  materialsSummary    String?         @map("materials_summary")
+  estimatedValue      Float?          @map("estimated_value")
+  photoUrls           String[]        @default([]) @map("photo_urls")
+  clientSignerName    String?         @map("client_signer_name")
+  clientSignatureData String?         @map("client_signature_data") @db.Text
+  clientSignedAt      DateTime?       @map("client_signed_at")
+  status              VariationStatus @default(submitted)
+  officeNotes         String?         @map("office_notes")
+  reviewedAt          DateTime?       @map("reviewed_at")
+  /// Set when the office agrees the variation and it is placed on the job works list.
+  addedToWorksAt      DateTime?       @map("added_to_works_at")
+  workItem            ProjectWorkItem?
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  @@unique([projectId, variationNumber])
+  @@index([companyId, projectId, createdAt])
+  @@index([companyId, status])
+}
+
+/// Agreed scope for a job, including extras accepted from a variation.
+model ProjectWorkItem {
+  id                String                @id @default(uuid())
+  companyId         String                @map("company_id")
+  company           Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId         String                @map("project_id")
+  project           Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  variationId       String?               @unique @map("variation_id")
+  variation         Variation?            @relation(fields: [variationId], references: [id], onDelete: SetNull)
+  variationNumber   String?               @map("variation_number")
+  title             String
+  description       String?
+  status            ProjectWorkItemStatus @default(pending)
+  sortOrder         Int                   @default(0) @map("sort_order")
+  addedByUserId     String?               @map("added_by_user_id")
+  addedBy           User?                 @relation("WorkItemAddedBy", fields: [addedByUserId], references: [id], onDelete: SetNull)
+  completedByUserId String?               @map("completed_by_user_id")
+  completedBy       User?                 @relation("WorkItemCompletedBy", fields: [completedByUserId], references: [id], onDelete: SetNull)
+  completedAt       DateTime?             @map("completed_at")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  @@index([companyId, projectId, sortOrder])
   @@index([projectId, status])
 }
 

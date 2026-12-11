@@ -21,3 +21,5 @@ export { hasCapability, isElevatedRole } from "./roles/roleCapabilities";
 export { formatChatPresence } from "./chat/presence";
 export { RegisterExpoPush } from "./push/RegisterExpoPush";
 export { createAppQueryClient } from "./queryClient";
+export { serializeSignature, parseSignature } from "./variations/signature";
+export type { SignaturePoint, SignatureStroke, ParsedSignature } from "./variations/signature";

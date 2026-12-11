@@ -15,7 +15,9 @@ export type PortalWebhookEvent =
   | 'timesheet.updated'
   | 'material_list.created'
   | 'material_list.updated'
-  | 'vehicle.updated';
+  | 'vehicle.updated'
+  | 'variation.created'
+  | 'variation.updated';
 
 export interface PortalWebhookEnvelope {
   event: PortalWebhookEvent;
@@ -203,6 +205,15 @@ export function notifyTimesheetChange(
 /** Vehicle assignment and driver sign-off events for the office portal. */
 export function dispatchVehiclePortalWebhook(companyId: string, data: unknown): void {
   publishPortalWebhook('vehicle.updated', companyId, data);
+}
+
+/** Variation create/update events. Same envelope as the other portal events. */
+export function dispatchPortalWebhook(
+  event: PortalWebhookEvent,
+  companyId: string,
+  data: unknown
+): void {
+  publishPortalWebhook(event, companyId, data);
 }
 
 /**

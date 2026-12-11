@@ -23,9 +23,11 @@ import {
   plantLogsService,
   plantHireUrgency,
   isActivePlantStatus,
+  variationsService,
 } from '@sitesync/shared';
 import type { Vehicle } from '@sitesync/shared';
 import type { DashboardStackParamList } from '../../navigation/DashboardStack';
+import { useVariationPushLink } from '../../navigation/useVariationPushLink';
 
 type Nav = NativeStackNavigationProp<DashboardStackParamList, 'DashboardHome'>;
 
@@ -81,8 +83,9 @@ function StatCard({ label, value }: { label: string; value: number | string }) {
 
 export function DashboardScreen() {
   const { user } = useAuthContext();
-  const { activeCompany } = useCompanyContext();
+  const { activeCompany, activeCompanyId } = useCompanyContext();
   const navigation = useNavigation<Nav>();
+  useVariationPushLink();
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
   const { data: users = [] } = useQuery({
@@ -108,6 +111,10 @@ export function DashboardScreen() {
   const { data: plantLogs = [] } = useQuery({
     queryKey: ['plant-logs', 'home'],
     queryFn: () => plantLogsService.list(),
+  });
+  const { data: variations = [] } = useQuery({
+    queryKey: ['variations', activeCompanyId],
+    queryFn: () => variationsService.getAll(),
   });
   const visibleUsers = useMemo(() => users.filter((u) => u.role !== 'superadmin'), [users]);
 
@@ -174,6 +181,15 @@ export function DashboardScreen() {
     }
     return counts;
   }, [timesheets]);
+  const scopedVariations = useMemo(() => {
+    if (!isSupervisor || !selectedProject) return variations;
+    return variations.filter((item) => item.project_id === selectedProject.id);
+  }, [isSupervisor, selectedProject, variations]);
+  const submittedVariations = scopedVariations.filter((item) => item.status === 'submitted').length;
+  const unbilledVariations = scopedVariations.filter(
+    (item) => item.status !== 'invoiced' && item.status !== 'rejected'
+  );
+  const unbilledValue = unbilledVariations.reduce((sum, item) => sum + (item.estimated_value ?? 0), 0);
 
   const liveJobs = useMemo(
     () => projects.filter((p) => !p.completed && !p.archived && p.can_be_active),
@@ -308,6 +324,33 @@ export function DashboardScreen() {
           ))
         )}
       </Pressable>
+      <Pressable
+        style={({ pressed }) => [styles.variationCard, pressed && styles.liveJobCardPressed]}
+        onPress={() => navigation.getParent()?.navigate('Variations')}
+      >
+        <View style={styles.liveJobRow}>
+          <Ionicons name="document-text-outline" size={20} color="#4a026f" style={styles.liveJobIcon} />
+          <Text style={styles.variationTitle}>Variations</Text>
+          {submittedVariations > 0 ? (
+            <View style={styles.liveJobBadge}>
+              <Text style={styles.liveJobBadgeText}>{submittedVariations} submitted</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={styles.variationBody}>
+          {submittedVariations === 0
+            ? 'No extras are waiting on the office.'
+            : `${submittedVariations} sign-off${submittedVariations === 1 ? '' : 's'} waiting to be priced.`}
+          {unbilledVariations.length > 0
+            ? ` ${unbilledVariations.length} still to invoice${
+                unbilledValue > 0
+                  ? ` · £${unbilledValue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} estimated`
+                  : ''
+              }.`
+            : ''}
+        </Text>
+        <Text style={styles.variationLink}>Open Variations</Text>
+      </Pressable>
 
       <Text style={styles.sectionTitle}>Live Jobs</Text>
       {liveJobs.length === 0 ? (
@@ -401,7 +444,13 @@ export function DashboardScreen() {
           <Pressable
             key={item.route}
             style={({ pressed }) => [styles.quickCardOuter, pressed && styles.quickCardPressed]}
-            onPress={() => navigation.navigate(item.route)}
+            onPress={() => {
+              if (item.route === 'VariationsTab') {
+                navigation.getParent()?.navigate('Variations');
+                return;
+              }
+              navigation.navigate(item.route);
+            }}
           >
             <LinearGradient
               colors={['#e8ddfa', '#d4c4ec', '#c5b0e0']}
@@ -610,6 +659,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 15,
   },
+  variationCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e0d4ee',
+    padding: 14,
+    marginBottom: 20,
+  },
+  variationTitle: { flex: 1, fontSize: 16, fontWeight: '800', color: '#4a026f' },
+  variationBody: { color: '#5c4a6e', fontSize: 13, lineHeight: 18, marginTop: 8 },
+  variationLink: { color: '#4a026f', fontWeight: '700', marginTop: 8 },
   liveJobsEmpty: {
     color: '#8a8096',
     fontSize: 13,
