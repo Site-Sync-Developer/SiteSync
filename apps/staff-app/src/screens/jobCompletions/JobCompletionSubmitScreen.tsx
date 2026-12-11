@@ -78,6 +78,15 @@ export function JobCompletionSubmitScreen() {
     <View style={styles.screen}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <Text style={styles.projectLabel}>Project: {route.params.projectName}</Text>
+        <TouchableOpacity
+          onPress={() =>
+            navigation.navigate('PlantLog', {
+              projectId: route.params.projectId,
+            })
+          }
+        >
+          <Text style={styles.plantLink}>Plant log for this job</Text>
+        </TouchableOpacity>
         <TextInput
           style={styles.input}
           placeholder="Describe completed work"
@@ -129,7 +138,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   container: { flex: 1, backgroundColor: '#f5f5f5' },
   content: { padding: 24, paddingBottom: 40 },
-  projectLabel: { fontSize: 15, color: '#4a026f', fontWeight: '700', marginBottom: 12 },
+  projectLabel: { fontSize: 15, color: '#4a026f', fontWeight: '700', marginBottom: 4 },
+  plantLink: { fontSize: 14, color: '#4a026f', fontWeight: '700', marginBottom: 12, textDecorationLine: 'underline' },
   input: {
     borderWidth: 1,
     borderColor: '#707173',

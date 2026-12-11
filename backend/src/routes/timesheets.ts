@@ -5,7 +5,9 @@ import { authMiddleware, effectiveRole } from '../middleware/auth';
 import * as S from '../lib/serialize';
 import { validateAttendanceAtProject } from '../lib/geo';
 import { canUserWorkOnProject } from '../lib/projectAccess';
-import { reverseGeocodeAddress } from '../lib/reverseGeocode';
+import { geocodeWithinBudget } from '../lib/reverseGeocode';
+import { notifyTimesheetChange } from '../lib/portalWebhook';
+import { findUnsignedRequiredRams, ramsSignOffRequiredBody } from '../lib/ramsGate';
 
 const router = Router();
 router.use(authMiddleware);
@@ -21,8 +23,33 @@ function haversineDistanceMeters(lat1: number, lon1: number, lat2: number, lon2:
   return 6371000 * c;
 }
 
+const userCompanySelect = {
+  companyId: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+} as const;
+
+function scheduleLateAddress(
+  entryId: string,
+  field: 'signInAddress' | 'signOutAddress' | 'arrivalAddress',
+  quick: string | null,
+  pending: Promise<string | null>
+) {
+  if (quick) return;
+  void pending.then((late) => {
+    if (!late) return;
+    return prisma.timeEntry
+      .update({ where: { id: entryId }, data: { [field]: late } })
+      .catch(() => undefined);
+  });
+}
+
 async function userInCompany(req: AuthedRequest, userId: string) {
-  const u = await prisma.user.findUnique({ where: { id: userId } });
+  const u = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, companyId: true, role: true, isActive: true },
+  });
   if (!u) return null;
   if (req.userRole === 'superadmin') return u;
   if (u.companyId !== req.companyId) return false;
@@ -61,7 +88,7 @@ router.get('/user/:userId', async (req: AuthedRequest, res) => {
 router.get('/:id', async (req: AuthedRequest, res) => {
   const t = await prisma.timeEntry.findUnique({
     where: { id: req.params.id },
-    include: { user: true },
+    include: { user: { select: userCompanySelect } },
   });
   if (!t) return res.status(404).json({ error: 'Not found' });
   if (req.userRole !== 'superadmin' && t.user.companyId !== req.companyId) {
@@ -109,12 +136,19 @@ router.post('/', async (req: AuthedRequest, res) => {
     return res.status(validation.status).json({ error: validation.error });
   }
 
+  const unsignedRams = await findUnsignedRequiredRams(projectId, userId);
+  if (unsignedRams) {
+    return res.status(409).json(ramsSignOffRequiredBody(unsignedRams));
+  }
+
   const signInAt = body.timestamp
     ? new Date(body.timestamp)
     : body.sign_in_at
       ? new Date(body.sign_in_at)
       : new Date();
 
+  const { quick, pending } = geocodeWithinBudget(lat, lng);
+  const signInAddress = await quick;
   const t = await prisma.timeEntry.create({
     data: {
       userId,
@@ -122,18 +156,23 @@ router.post('/', async (req: AuthedRequest, res) => {
       signInAt: Number.isNaN(signInAt.getTime()) ? new Date() : signInAt,
       latitudeIn: lat,
       longitudeIn: lng,
-      signInAddress: await reverseGeocodeAddress(lat, lng),
+      signInAddress,
       accuracyIn: accuracy != null && !Number.isNaN(accuracy) ? accuracy : null,
       distanceFromProjectInM: validation.distanceM,
     },
+    include: {
+      user: { select: { firstName: true, lastName: true, email: true, companyId: true } },
+    },
   });
+  scheduleLateAddress(t.id, 'signInAddress', signInAddress, pending);
+  notifyTimesheetChange('timesheet.created', t, t.user.companyId ?? project.companyId);
   res.status(201).json(S.timeEntry(t));
 });
 
 router.put('/:id', async (req: AuthedRequest, res) => {
   const existing = await prisma.timeEntry.findUnique({
     where: { id: req.params.id },
-    include: { user: true },
+    include: { user: { select: userCompanySelect } },
   });
   if (!existing) return res.status(404).json({ error: 'Not found' });
   if (req.userRole !== 'superadmin' && existing.user.companyId !== req.companyId) {
@@ -174,24 +213,32 @@ router.put('/:id', async (req: AuthedRequest, res) => {
       ? new Date(body.sign_out_at)
       : new Date();
 
+  const { quick, pending } = geocodeWithinBudget(lat, lng);
+  const signOutAddress = await quick;
   const t = await prisma.timeEntry.update({
     where: { id: req.params.id },
     data: {
       signOutAt: Number.isNaN(signOutAt.getTime()) ? new Date() : signOutAt,
       latitudeOut: lat,
       longitudeOut: lng,
-      signOutAddress: await reverseGeocodeAddress(lat, lng),
+      signOutAddress,
       accuracyOut: accuracy != null && !Number.isNaN(accuracy) ? accuracy : null,
       distanceFromProjectOutM: validation.distanceM,
     },
   });
+  scheduleLateAddress(t.id, 'signOutAddress', signOutAddress, pending);
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...t, user: existing.user },
+    existing.user.companyId ?? project.companyId
+  );
   res.json(S.timeEntry(t));
 });
 
 router.put('/:id/arrive', async (req: AuthedRequest, res) => {
   const existing = await prisma.timeEntry.findUnique({
     where: { id: req.params.id },
-    include: { user: true, project: true },
+    include: { user: { select: userCompanySelect }, project: true },
   });
   if (!existing) return res.status(404).json({ error: 'Not found' });
   if (req.userRole !== 'superadmin' && existing.user.companyId !== req.companyId) {
@@ -243,24 +290,32 @@ router.put('/:id/arrive', async (req: AuthedRequest, res) => {
     lng
   ) / 1609.344;
 
+  const { quick, pending } = geocodeWithinBudget(lat, lng);
+  const arrivalAddress = await quick;
   const updated = await prisma.timeEntry.update({
     where: { id: existing.id },
     data: {
       arrivedAt,
       arrivalLatitude: lat,
       arrivalLongitude: lng,
-      arrivalAddress: await reverseGeocodeAddress(lat, lng),
+      arrivalAddress,
       travelMinutes,
       travelMiles,
     },
   });
+  scheduleLateAddress(updated.id, 'arrivalAddress', arrivalAddress, pending);
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...updated, user: existing.user },
+    existing.user.companyId ?? existing.project.companyId
+  );
   res.json(S.timeEntry(updated));
 });
 
 router.delete('/:id', async (req: AuthedRequest, res) => {
   const existing = await prisma.timeEntry.findUnique({
     where: { id: req.params.id },
-    include: { user: true },
+    include: { user: { select: userCompanySelect } },
   });
   if (!existing) return res.status(404).json({ error: 'Not found' });
   if (req.userRole !== 'superadmin' && existing.user.companyId !== req.companyId) {
@@ -281,7 +336,7 @@ router.put('/:id/approve', async (req: AuthedRequest, res) => {
 
   const existing = await prisma.timeEntry.findUnique({
     where: { id: req.params.id },
-    include: { user: true },
+    include: { user: { select: userCompanySelect }, project: { select: { companyId: true } } },
   });
   if (!existing) return res.status(404).json({ error: 'Not found' });
   if (req.userRole !== 'superadmin' && existing.user.companyId !== req.companyId) {
@@ -305,6 +360,11 @@ router.put('/:id/approve', async (req: AuthedRequest, res) => {
       approvedAt: new Date(),
     },
   });
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...updated, user: existing.user },
+    existing.user.companyId ?? existing.project.companyId
+  );
   res.json(S.timeEntry(updated));
 });
 

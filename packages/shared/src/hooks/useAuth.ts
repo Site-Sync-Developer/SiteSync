@@ -16,8 +16,11 @@ export function useAuth() {
       Promise.race([p, new Promise<null>((res) => setTimeout(() => res(null), 5000))]);
 
     try {
-      const token = await timeout(getStoredToken());
-      const userJson = token ? await timeout(getStoredUser()) : null;
+      const [token, storedUser] = await Promise.all([
+        timeout(getStoredToken()),
+        timeout(getStoredUser()),
+      ]);
+      const userJson = token ? storedUser : null;
       if (token && userJson) {
         try {
           const parsed = JSON.parse(userJson) as User;

@@ -11,7 +11,7 @@ export { AuthProvider, useAuthContext } from "./hooks/AuthContext";
 export { CompanyProvider, useCompanyContext } from "./hooks/CompanyContext";
 export type { CompanyContextValue } from "./hooks/CompanyContext";
 export { SocketProvider } from "./hooks/SocketProvider";
-export { initSocket, getSocket, disconnectSocket } from "./socket/socketClient";
+export { initSocket, getSocket, disconnectSocket, setSocketCompany, joinCompanyRoom } from "./socket/socketClient";
 export {
   setActiveChatConversationId,
   getActiveChatConversationId,
@@ -20,3 +20,6 @@ export type { Capability } from "./roles/roleCapabilities";
 export { hasCapability, isElevatedRole } from "./roles/roleCapabilities";
 export { formatChatPresence } from "./chat/presence";
 export { RegisterExpoPush } from "./push/RegisterExpoPush";
+export { createAppQueryClient } from "./queryClient";
+export { serializeSignature, parseSignature } from "./variations/signature";
+export type { SignaturePoint, SignatureStroke, ParsedSignature } from "./variations/signature";

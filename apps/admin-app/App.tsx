@@ -7,22 +7,26 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import {
   AuthProvider,
   CompanyProvider,
   useAuthContext,
+  useCompanyContext,
   SocketProvider,
   RegisterExpoPush,
+  createAppQueryClient,
+  setSocketCompany,
 } from '@sitesync/shared';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { listenForNotificationOpens, navigationRef } from './src/navigation/notificationRouting';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 
 WebBrowser.maybeCompleteAuthSession();
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const queryClient = new QueryClient();
+const queryClient = createAppQueryClient();
 
 /**
  * Deep links, e.g. https://<admin-web-host>/projects/<projectId> opens that project's edit screen.
@@ -50,6 +54,19 @@ const linking: LinkingOptions<ReactNavigation.RootParamList> = {
   },
 };
 
+function JoinActiveCompanyRoom() {
+  const { activeCompanyId } = useCompanyContext();
+  useEffect(() => {
+    setSocketCompany(activeCompanyId);
+  }, [activeCompanyId]);
+  return null;
+}
+
+function NotificationOpenListener() {
+  useEffect(() => listenForNotificationOpens(), []);
+  return null;
+}
+
 function AppContent() {
   const { loading } = useAuthContext();
 
@@ -62,8 +79,10 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer linking={linking}>
+    <NavigationContainer linking={linking} ref={navigationRef}>
       <SocketProvider>
+        <JoinActiveCompanyRoom />
+        <NotificationOpenListener />
         <RegisterExpoPush />
         <RootNavigator />
       </SocketProvider>

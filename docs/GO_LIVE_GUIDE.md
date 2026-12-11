@@ -78,6 +78,8 @@ Set in Railway -> Backend service -> Variables:
 - `DIRECT_URL=<supabase-direct-connection-url>` (required by `schema.prisma` for migrations; use the direct, non-pooled connection)
 - `JWT_SECRET=<long-random-secret>`
 - `ALLOWED_ORIGINS=<comma-separated admin and staff web origins>`
+- `PORTAL_WEBHOOK_URL=https://etodzrddpeoiuooxiaoh.supabase.co/functions/v1/sitesync-webhook` (optional; empty disables instant portal sync)
+- `PORTAL_WEBHOOK_SECRET=<shared-hmac-secret>` (optional; required together with the URL above. Never commit this value)
 - `PUBLIC_API_BASE_URL=https://api.sitesync.uk`
 - `SEED_ON_DEPLOY=false` (set `true` once for controlled initial seed, then revert to `false`)
 
@@ -142,6 +144,11 @@ Set these in the Railway service:
 - `ALLOWED_ORIGINS` (comma-separated frontend origins)
 - `PUBLIC_API_BASE_URL` (public backend base URL, no `/api`)
 - `SEED_ON_DEPLOY` (`false` by default; set `true` only once if needed)
+
+Optional, for instant project and timesheet sync to the Staff4dshire Group Portal. If either value is empty, delivery is skipped:
+
+- `PORTAL_WEBHOOK_URL`
+- `PORTAL_WEBHOOK_SECRET` (shared HMAC secret; do not commit it)
 
 Suggested `ALLOWED_ORIGINS` example:
 
@@ -534,7 +541,7 @@ npm start
 
 ## 14) Recommended Immediate Next Steps
 
-1. Confirm Railway environment variables are complete (`DATABASE_URL`, `JWT_SECRET`, `ALLOWED_ORIGINS`, Xero vars).
+1. Confirm Railway environment variables are complete (`DATABASE_URL`, `JWT_SECRET`, `ALLOWED_ORIGINS`, Xero vars, and `PORTAL_WEBHOOK_URL` / `PORTAL_WEBHOOK_SECRET` if portal sync should be on).
 2. Run one controlled seed (`SEED_ON_DEPLOY=true`) to create go-live company/accounts, then set it back to `false`.
 3. Set production app env values in both apps to `https://api.sitesync.uk`.
 4. Create EAS configs and generate preview builds for Admin and Staff apps.

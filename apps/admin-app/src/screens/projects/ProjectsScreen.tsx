@@ -1,25 +1,36 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, Platform, TextInput } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { projectsService } from '@sitesync/shared';
+import { projectsService, useAuthContext } from '@sitesync/shared';
 import type { Project } from '@sitesync/shared';
+import { ProjectWorksPanel } from '../works/ProjectWorksPanel';
 import { Ionicons } from '@expo/vector-icons';
 import type { ProjectsStackParamList } from '../../navigation/ProjectsStack';
 
 type Nav = NativeStackNavigationProp<ProjectsStackParamList, 'ProjectsList'>;
 
-function ProjectItem({
+const ProjectItem = React.memo(function ProjectItem({
   item,
   onEdit,
   onDelete,
   onArchive,
+  onMaterials,
+  onPlant,
+  onRams,
+  canManageWorks,
+  canDeleteWorks,
 }: {
   item: Project;
   onEdit: (item: Project) => void;
   onDelete: (item: Project) => void;
   onArchive: (item: Project) => void;
+  onMaterials: (item: Project) => void;
+  onPlant: (item: Project) => void;
+  onRams: (item: Project) => void;
+  canManageWorks: boolean;
+  canDeleteWorks: boolean;
 }) {
   return (
     <View style={styles.item}>
@@ -41,7 +52,17 @@ function ProjectItem({
       <Text style={styles.meta}>
         {item.completed ? 'Completed' : 'In progress'} · {item.archived ? 'Archived' : 'Active'}
       </Text>
+      <ProjectWorksPanel projectId={item.id} canManage={canManageWorks} canDelete={canDeleteWorks} canUpdateStatus />
       <View style={styles.row}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onMaterials(item)}>
+          <Text style={styles.actionText}>Materials</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onPlant(item)}>
+          <Text style={styles.actionText}>Plant log</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onRams(item)}>
+          <Text style={styles.actionText}>RAMS</Text>
+        </TouchableOpacity>
         {item.completed ? (
           <TouchableOpacity style={styles.actionBtn} onPress={() => onArchive(item)}>
             <Text style={styles.actionText}>{item.archived ? 'Unarchive' : 'Archive'}</Text>
@@ -50,11 +71,14 @@ function ProjectItem({
       </View>
     </View>
   );
-}
+});
 
 export function ProjectsScreen() {
   const navigation = useNavigation<Nav>();
+  const { user } = useAuthContext();
   const queryClient = useQueryClient();
+  const canManageWorks = user?.role === 'admin' || user?.role === 'supervisor' || user?.role === 'superadmin';
+  const canDeleteWorks = user?.role === 'admin' || user?.role === 'superadmin';
   const [search, setSearch] = useState('');
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ['projects'],
@@ -75,15 +99,47 @@ export function ProjectsScreen() {
     },
   });
 
-  const onEdit = (item: Project) => {
-    navigation.navigate('CreateProject', { projectId: item.id });
-  };
+  const onEdit = useCallback(
+    (item: Project) => {
+      navigation.navigate('CreateProject', { projectId: item.id });
+    },
+    [navigation]
+  );
 
-  const onArchive = (item: Project) => {
-    archiveMutation.mutate({ id: item.id, archived: !item.archived });
-  };
+  const onMaterials = useCallback(
+    (item: Project) => {
+      navigation.dispatch(
+        CommonActions.navigate({
+          name: 'Materials',
+          params: { screen: 'MaterialLists', params: { projectId: item.id } },
+        })
+      );
+    },
+    [navigation]
+  );
 
-  const onDelete = (item: Project) => {
+  const onPlant = useCallback(
+    (item: Project) => {
+      navigation.navigate('PlantLog', { projectId: item.id });
+    },
+    [navigation]
+  );
+
+  const onRams = useCallback(
+    (item: Project) => {
+      navigation.navigate('ProjectRams', { projectId: item.id, projectName: item.name });
+    },
+    [navigation]
+  );
+
+  const onArchive = useCallback(
+    (item: Project) => {
+      archiveMutation.mutate({ id: item.id, archived: !item.archived });
+    },
+    [archiveMutation]
+  );
+
+  const onDelete = useCallback((item: Project) => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const confirmed = window.confirm(`Delete "${item.name}"? This cannot be undone.`);
       if (confirmed) {
@@ -99,7 +155,7 @@ export function ProjectsScreen() {
         { text: 'Delete', style: 'destructive', onPress: () => deleteMutation.mutate(item.id) },
       ]
     );
-  };
+  }, [deleteMutation]);
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return projects;
@@ -109,6 +165,23 @@ export function ProjectsScreen() {
         .includes(q)
     );
   }, [projects, search]);
+
+  const renderProject = useCallback(
+    ({ item }: { item: Project }) => (
+      <ProjectItem
+        item={item}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onArchive={onArchive}
+        onMaterials={onMaterials}
+        onPlant={onPlant}
+        onRams={onRams}
+        canManageWorks={canManageWorks}
+        canDeleteWorks={canDeleteWorks}
+      />
+    ),
+    [onEdit, onDelete, onArchive, onMaterials, onPlant, onRams, canManageWorks, canDeleteWorks]
+  );
 
   if (isLoading) return <View style={styles.centered}><Text>Loading...</Text></View>;
 
@@ -131,9 +204,11 @@ export function ProjectsScreen() {
       <FlatList
         data={filteredProjects}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} />
-        )}
+        renderItem={renderProject}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
       />
     </View>
   );

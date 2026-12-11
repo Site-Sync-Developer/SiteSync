@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { companiesService } from '../api/companiesService';
+import { joinCompanyRoom } from '../socket/socketClient';
 import { getStoredActiveCompanyId, setStoredActiveCompanyId } from '../utils/storage';
 import type { Company } from '../models';
 import { useAuthContext } from './AuthContext';
@@ -72,7 +73,10 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
             ? user.company_id
             : companies[0].id;
       setActiveState((prev) => (prev === valid ? prev : valid));
-      if (valid) await setStoredActiveCompanyId(valid);
+      if (valid) {
+        await setStoredActiveCompanyId(valid);
+        joinCompanyRoom(valid);
+      }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- companies read when companyIdsKey (membership set) changes
   }, [isAuthenticated, user?.id, user?.company_id, companyIdsKey]);
@@ -81,6 +85,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       setActiveState(id);
       await setStoredActiveCompanyId(id);
+      joinCompanyRoom(id);
     },
     []
   );
@@ -114,4 +119,9 @@ export function useCompanyContext(): CompanyContextValue {
   const ctx = useContext(CompanyContext);
   if (!ctx) throw new Error('useCompanyContext must be used within CompanyProvider');
   return ctx;
+}
+
+/** Null when the tree has no company switcher (the staff app). */
+export function useOptionalCompanyContext(): CompanyContextValue | null {
+  return useContext(CompanyContext);
 }

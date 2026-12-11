@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import { ProjectWorksPanel } from '../works/ProjectWorksPanel';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'Jobs'>;
 
@@ -15,6 +16,8 @@ export function JobCompletionsScreen() {
   const navigation = useNavigation<Nav>();
   const { user } = useAuthContext();
   const isSupervisor = user?.role === 'supervisor';
+  const canManageWorks = user?.role === 'admin' || user?.role === 'supervisor' || user?.role === 'superadmin';
+  const canDeleteWorks = user?.role === 'admin' || user?.role === 'superadmin';
   const queryClient = useQueryClient();
   const [selectedCompletion, setSelectedCompletion] = React.useState<JobCompletion | null>(null);
 
@@ -101,6 +104,39 @@ export function JobCompletionsScreen() {
                 {p.completed ? 'Completed' : 'In progress'} · {p.archived ? 'Archived' : 'Active'}
               </Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('MaterialListSubmit', {
+                  projectId: p.id,
+                  projectName: p.name,
+                })
+              }
+            >
+              <Text style={styles.materialLink}>Material list</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.approveBtn}
+              onPress={() => navigation.navigate('PlantLog', { projectId: p.id })}
+            >
+              <Text style={styles.approveBtnText}>Plant log</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.variationBtn}
+              onPress={() =>
+                navigation.getParent()?.navigate('Variations', {
+                  screen: 'VariationSubmit',
+                  params: { projectId: p.id, projectName: p.name },
+                })
+              }
+            >
+              <Text style={styles.variationBtnText}>Log variation</Text>
+            </TouchableOpacity>
+            <ProjectWorksPanel
+              projectId={p.id}
+              canManage={canManageWorks}
+              canDelete={canDeleteWorks}
+              canUpdateStatus
+            />
             {p.completed ? (
               <TouchableOpacity
                 style={[styles.approveBtn, archiveMutation.isPending && styles.buttonDisabled]}
@@ -172,6 +208,7 @@ const styles = StyleSheet.create({
     borderColor: '#e0e0e0',
   },
   projectText: { fontSize: 14, color: '#4a026f' },
+  materialLink: { fontSize: 13, color: '#4a026f', fontWeight: '700', marginTop: 8 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: '#4a026f', marginTop: 16, marginBottom: 8 },
   buttonDisabled: { opacity: 0.6 },
   approvalCard: {
@@ -191,6 +228,16 @@ const styles = StyleSheet.create({
   },
   pendingDesc: { fontSize: 13, color: '#333', marginBottom: 4 },
   pendingMeta: { fontSize: 12, color: '#707173', marginBottom: 8 },
+  variationBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#4a026f',
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  variationBtnText: { color: '#4a026f', fontSize: 12, fontWeight: '700' },
   approveBtn: {
     backgroundColor: '#4a026f',
     alignSelf: 'flex-start',

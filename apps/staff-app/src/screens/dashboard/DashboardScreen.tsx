@@ -11,24 +11,39 @@ import {
   setStoredActiveProjectId,
   projectsService,
   jobCompletionsService,
+  plantLogsService,
+  plantHireUrgency,
 } from '@sitesync/shared';
 import { timesheetsService } from '@sitesync/shared';
 import type { TimeEntry } from '@sitesync/shared';
-import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import type { StaffDashboardSimpleRoute, StaffDashboardStackParamList } from '../../navigation/DashboardStack';
+import { openStaffDashboardRoute } from '../../navigation/openStaffDashboardRoute';
+import { AssignedVehicleCard } from '../../components/AssignedVehicleCard';
+import { useVariationPushLink } from '../../navigation/useVariationPushLink';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'DashboardHome'>;
+
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <Text style={styles.nowInline}>Current time: {now.toLocaleTimeString()}</Text>;
+}
 
 export function DashboardScreen() {
   const { user } = useAuthContext();
   const navigation = useNavigation<Nav>();
+  useVariationPushLink();
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const [now, setNow] = useState(new Date());
 
   const isSupervisor = user?.role === 'supervisor';
   const { data: entries = [] } = useQuery({
     queryKey: ['timesheets', isSupervisor ? 'supervisor-dashboard' : user?.id],
     queryFn: () => (isSupervisor ? timesheetsService.getAll() : timesheetsService.getByUserId(user!.id)),
     enabled: !!user?.id,
+    staleTime: 5_000,
   });
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -39,16 +54,15 @@ export function DashboardScreen() {
     queryFn: () => jobCompletionsService.getAll(),
     enabled: isSupervisor,
   });
+  const { data: plantLogs = [] } = useQuery({
+    queryKey: ['plant-logs', 'home'],
+    queryFn: () => plantLogsService.list(),
+  });
 
   const supervisorProjects = useMemo(() => {
     if (!isSupervisor || !user?.id) return [];
     return projects.filter((p) => p.supervisor_id === user.id);
   }, [isSupervisor, user?.id, projects]);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!isSupervisor) {
@@ -101,12 +115,18 @@ export function DashboardScreen() {
     () => scopedCompletions.filter((c) => c.status === 'pending').length,
     [scopedCompletions]
   );
+  const plantOnJob = useMemo(() => {
+    if (!isSupervisor || !activeProjectId) return plantLogs;
+    return plantLogs.filter((log) => log.project_id === activeProjectId);
+  }, [isSupervisor, activeProjectId, plantLogs]);
+  const overduePlant = plantOnJob.filter((log) => plantHireUrgency(log) === 'overdue').length;
+  const dueSoonPlant = plantOnJob.filter((log) => plantHireUrgency(log) === 'due_soon').length;
 
   const menuItems: {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
-    route: keyof StaffDashboardStackParamList;
+    route: StaffDashboardSimpleRoute | 'VariationsTab';
   }[] = [
     {
       title: 'Sign in / out',
@@ -132,14 +152,43 @@ export function DashboardScreen() {
       icon: 'construct-outline',
       route: 'Jobs',
     },
+    {
+      title: 'Material list',
+      subtitle: 'Send materials to the Contracts Manager',
+      icon: 'cube-outline',
+      route: 'MaterialLists',
+    },
+    {
+      title: 'Plant log',
+      subtitle:
+        overduePlant > 0
+          ? `${overduePlant} hired plant overdue off-hire`
+          : dueSoonPlant > 0
+            ? `${dueSoonPlant} due off-hire soon`
+            : 'Kit on your jobs',
+      icon: 'construct-outline',
+      route: 'PlantLog',
+    },
+    {
+      title: 'Variations',
+      subtitle: 'Extra works and daywork sign-off',
+      icon: 'document-text-outline',
+      route: 'VariationsTab',
+    },
     { title: 'Incidents', subtitle: 'Report an issue', icon: 'warning-outline', route: 'Incidents' },
+    {
+      title: 'Fuel stations',
+      subtitle: 'WEX / Esso card sites',
+      icon: 'map-outline',
+      route: 'FuelStations',
+    },
     { title: 'Export timesheets', subtitle: 'PDF / CSV', icon: 'download-outline', route: 'TimesheetExport' },
   ];
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.welcome}>Hello, {user?.first_name || 'Staff'}</Text>
-      <Text style={styles.nowInline}>Current time: {now.toLocaleTimeString()}</Text>
+      <LiveClock />
       <Text style={styles.subtitle}>
         {isSupervisor
           ? `Project view: ${
@@ -147,6 +196,7 @@ export function DashboardScreen() {
             }`
           : 'Your workplace hub'}
       </Text>
+      <AssignedVehicleCard />
       {!isSupervisor ? (
         <>
           <View style={styles.row}>
@@ -190,13 +240,29 @@ export function DashboardScreen() {
         </View>
       )}
 
+      {overduePlant > 0 || dueSoonPlant > 0 ? (
+        <Pressable style={styles.plantBanner} onPress={() => navigation.navigate('PlantLog')}>
+          <Text style={styles.plantBannerText}>
+            {overduePlant > 0
+              ? `${overduePlant} hired plant overdue — request off-hire before another day is charged`
+              : `${dueSoonPlant} hired plant due off-hire in the next two days`}
+          </Text>
+        </Pressable>
+      ) : null}
+
       <Text style={styles.sectionTitle}>Quick access</Text>
       <View style={styles.quickGrid}>
         {menuItems.map((item) => (
           <Pressable
             key={item.route}
             style={({ pressed }) => [styles.quickCardOuter, pressed && styles.quickCardPressed]}
-            onPress={() => navigation.navigate(item.route)}
+            onPress={() => {
+              if (item.route === 'VariationsTab') {
+                navigation.getParent()?.navigate('Variations');
+                return;
+              }
+              openStaffDashboardRoute(navigation, item.route);
+            }}
           >
             <LinearGradient
               colors={['#e8ddfa', '#d4c4ec', '#c5b0e0']}
@@ -280,6 +346,15 @@ const styles = StyleSheet.create({
     color: '#4a026f',
     marginBottom: 12,
   },
+  plantBanner: {
+    backgroundColor: '#fff5f5',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e57373',
+    padding: 12,
+    marginBottom: 16,
+  },
+  plantBannerText: { color: '#b71c1c', fontWeight: '700', fontSize: 13, lineHeight: 18 },
   quickGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -11,7 +11,13 @@ import { FireRollScreen } from '../screens/compliance/FireRollScreen';
 import { JobCompletionsScreen } from '../screens/jobCompletions/JobCompletionsScreen';
 import { JobCompletionSubmitScreen } from '../screens/jobCompletions/JobCompletionSubmitScreen';
 import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
+import { PlantLogScreen } from '../screens/plant/PlantLogScreen';
 import { TimesheetExportScreen } from '../screens/exports/TimesheetExportScreen';
+import { FuelStationsScreen } from '../screens/fuelStations/FuelStationsScreen';
+import { MaterialListsScreen } from '../screens/materialLists/MaterialListsScreen';
+import { MaterialListSubmitScreen } from '../screens/materialLists/MaterialListSubmitScreen';
+import { ProjectWorksScreen } from '../screens/works/ProjectWorksScreen';
+import { MyTicketsScreen } from '../screens/tickets/MyTicketsScreen';
 import { NotificationBell } from '../components/NotificationBell';
 
 export type StaffDashboardStackParamList = {
@@ -25,9 +31,22 @@ export type StaffDashboardStackParamList = {
   FireRoll: undefined;
   Jobs: undefined;
   JobCompletionSubmit: { projectId: string; projectName: string };
+  MaterialLists: { projectId?: string } | undefined;
+  MaterialListSubmit: { projectId?: string; projectName?: string } | undefined;
   Incidents: undefined;
   TimesheetExport: undefined;
+  FuelStations: undefined;
+  PlantLog: { projectId?: string } | undefined;
+  ProjectWorks: { projectId: string; projectName?: string };
+  MyTickets: undefined;
 };
+
+/** Dashboard screens that can be opened without route params. */
+export type StaffDashboardSimpleRoute = {
+  [K in keyof StaffDashboardStackParamList]: undefined extends StaffDashboardStackParamList[K]
+    ? K
+    : never;
+}[keyof StaffDashboardStackParamList];
 
 const Stack = createNativeStackNavigator<StaffDashboardStackParamList>();
 
@@ -54,9 +73,19 @@ export function DashboardStack() {
       <Stack.Screen name="ToolboxTalk" component={ToolboxTalkScreen} options={{ title: 'Toolbox talks' }} />
       <Stack.Screen name="FireRoll" component={FireRollScreen} options={{ title: 'Fire roll call' }} />
       <Stack.Screen name="Jobs" component={JobCompletionsScreen} options={{ title: 'Job completions' }} />
+      <Stack.Screen name="MaterialLists" component={MaterialListsScreen} options={{ title: 'Material lists' }} />
+      <Stack.Screen
+        name="MaterialListSubmit"
+        component={MaterialListSubmitScreen}
+        options={{ title: 'Send material list' }}
+      />
       <Stack.Screen name="JobCompletionSubmit" component={JobCompletionSubmitScreen} options={{ title: 'Submit job completion' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incidents' }} />
+      <Stack.Screen name="PlantLog" component={PlantLogScreen} options={{ title: 'Plant log' }} />
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />
+      <Stack.Screen name="FuelStations" component={FuelStationsScreen} options={{ title: 'Fuel stations' }} />
+      <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />
+      <Stack.Screen name="MyTickets" component={MyTicketsScreen} options={{ title: 'My Tickets & Licences' }} />
     </Stack.Navigator>
   );
 }

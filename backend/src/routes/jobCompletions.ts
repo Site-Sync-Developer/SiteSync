@@ -6,6 +6,7 @@ import { authMiddleware, effectiveRole } from '../middleware/auth';
 import * as S from '../lib/serialize';
 import { canUserWorkOnProject, prismaWhereVisibleProjects } from '../lib/projectAccess';
 import { createNotification } from '../lib/createNotification';
+import { notifyProjectChange } from '../lib/portalWebhook';
 
 const router = Router();
 router.use(authMiddleware);
@@ -152,10 +153,11 @@ router.put('/:id/approve', async (req: AuthedRequest, res) => {
     where: { id: req.params.id },
     data: { status: 'approved' },
   });
-  await prisma.project.update({
+  const completedProject = await prisma.project.update({
     where: { id: existing.projectId },
     data: { completed: true, completedAt: new Date() },
   });
+  notifyProjectChange('project.updated', completedProject);
   if (req.companyId) {
     const io = req.app.get('io') as IoServer | undefined;
     const users = await prisma.user.findMany({

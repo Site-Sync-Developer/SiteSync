@@ -14,14 +14,16 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useAuthContext } from '@sitesync/shared';
 import {
   projectsService,
+  ramsService,
   timesheetsService,
   previewAttendanceAtProject,
   MAX_GPS_ACCURACY_METERS,
 } from '@sitesync/shared';
-import type { TimeEntry, Project } from '@sitesync/shared';
+import type { TimeEntry, Project, ProjectRams, RamsSignOffRequired } from '@sitesync/shared';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { StaffDashboardStackParamList } from '../../navigation/DashboardStack';
 import { getFitDeclaration } from '../../lib/complianceStorage';
+import { RamsSignOffModal, type RamsPrompt } from '../../components/RamsSignOffModal';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'SignInOut'>;
 
@@ -32,6 +34,32 @@ function getErrorMessage(err: unknown): string {
   }
   if (err instanceof Error) return err.message;
   return String(err);
+}
+
+function readRamsRequired(err: unknown): RamsPrompt | null {
+  if (typeof err !== 'object' || err === null || !('response' in err)) return null;
+  const response = (err as { response?: { status?: number; data?: RamsSignOffRequired } }).response;
+  if (response?.status !== 409 || response.data?.code !== 'RAMS_SIGN_OFF_REQUIRED' || !response.data.rams) {
+    return null;
+  }
+  const rams = response.data.rams;
+  return {
+    id: rams.id,
+    title: rams.title,
+    version: rams.version,
+    documentUrl: rams.documentUrl,
+    summaryText: rams.summaryText,
+  };
+}
+
+function promptFromRams(rams: ProjectRams): RamsPrompt {
+  return {
+    id: rams.id,
+    title: rams.title,
+    version: rams.version,
+    documentUrl: rams.document_url,
+    summaryText: rams.summary_text,
+  };
 }
 
 type LocationPreview = {
@@ -106,6 +134,8 @@ export function SignInOutScreen() {
   const [declaredSafe, setDeclaredSafe] = useState(false);
   const [arrivedChecked, setArrivedChecked] = useState(false);
   const [fitDeclarationSaved, setFitDeclarationSaved] = useState(false);
+  const [pendingRams, setPendingRams] = useState<RamsPrompt | null>(null);
+  const [signingRams, setSigningRams] = useState(false);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -116,6 +146,7 @@ export function SignInOutScreen() {
     queryKey: ['timesheets', user?.id],
     queryFn: () => timesheetsService.getByUserId(user!.id),
     enabled: !!user?.id,
+    staleTime: 0,
   });
 
   const openEntry = useMemo(
@@ -128,6 +159,20 @@ export function SignInOutScreen() {
     [projects, selectedProjectId]
   );
 
+  const { data: ramsPack } = useQuery({
+    queryKey: ['rams', selectedProjectId],
+    queryFn: () => ramsService.list(selectedProjectId!),
+    enabled: Boolean(selectedProjectId) && !openEntry,
+  });
+
+  const blockingRams = useMemo(
+    () =>
+      (ramsPack?.rams ?? []).find(
+        (rams) => rams.is_active && rams.require_sign_off_before_clock_in && !rams.signed_by_me
+      ) ?? null,
+    [ramsPack]
+  );
+
   const signOutProject = useMemo(
     () => (openEntry ? projects.find((p) => p.id === openEntry.project_id) : undefined),
     [openEntry, projects]
@@ -138,8 +183,10 @@ export function SignInOutScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      let active = true;
       if (user?.id) {
         void getFitDeclaration(user.id).then((saved) => {
+          if (!active) return;
           setFitDeclarationSaved(!!saved);
           setDeclaredFit(!!saved?.fit);
           setDeclaredSafe(!!saved?.noInjury && !!saved?.notFatigued);
@@ -150,6 +197,9 @@ export function SignInOutScreen() {
       } else if (!openEntry && selectedProject) {
         void signInPreview.refresh();
       }
+      return () => {
+        active = false;
+      };
     }, [
       openEntry,
       signOutProject,
@@ -198,14 +248,41 @@ export function SignInOutScreen() {
         setLocating(false);
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] });
+    onSuccess: (created) => {
+      queryClient.setQueryData<TimeEntry[]>(['timesheets', user?.id], (old) =>
+        old ? [created, ...old.filter((entry) => entry.id !== created.id)] : [created]
+      );
+      void queryClient.invalidateQueries({ queryKey: ['timesheets'] });
+      void queryClient.invalidateQueries({ queryKey: ['rams'] });
       Alert.alert('Signed in', 'You are now clocked in.');
     },
     onError: (err) => {
+      const required = readRamsRequired(err);
+      if (required) {
+        setPendingRams(required);
+        return;
+      }
       Alert.alert('Cannot sign in', getErrorMessage(err));
     },
   });
+
+  const signRamsAndClockIn = async (payload: { signerName: string; signatureData: string | null }) => {
+    if (!pendingRams) return;
+    setSigningRams(true);
+    try {
+      await ramsService.sign(pendingRams.id, {
+        signer_name: payload.signerName,
+        signature_data: payload.signatureData,
+      });
+      setPendingRams(null);
+      await queryClient.invalidateQueries({ queryKey: ['rams'] });
+      signInMutation.mutate();
+    } catch (err) {
+      Alert.alert('Could not sign RAMS', getErrorMessage(err));
+    } finally {
+      setSigningRams(false);
+    }
+  };
 
   const signOutMutation = useMutation({
     mutationFn: async () => {
@@ -240,8 +317,11 @@ export function SignInOutScreen() {
         setLocating(false);
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] });
+    onSuccess: (updated) => {
+      queryClient.setQueryData<TimeEntry[]>(['timesheets', user?.id], (old) =>
+        old ? old.map((entry) => (entry.id === updated.id ? updated : entry)) : [updated]
+      );
+      void queryClient.invalidateQueries({ queryKey: ['timesheets'] });
       Alert.alert('Signed out', 'Your shift has been closed.');
     },
     onError: (err) => Alert.alert('Cannot sign out', getErrorMessage(err)),
@@ -397,6 +477,15 @@ export function SignInOutScreen() {
             </TouchableOpacity>
           ))}
 
+          {blockingRams ? (
+            <View style={styles.ramsBanner}>
+              <Text style={styles.ramsBannerTitle}>RAMS sign-off required</Text>
+              <Text style={styles.ramsBannerBody}>
+                {blockingRams.title} (v{blockingRams.version}) must be signed before you can clock in.
+              </Text>
+            </View>
+          ) : null}
+
           {selectedProject ? (
             <LocationInfoBlock
               project={selectedProject}
@@ -412,7 +501,13 @@ export function SignInOutScreen() {
               styles.button,
               (!selectedProjectId || !declarationReady || busy) && styles.buttonDisabled,
             ]}
-            onPress={() => signInMutation.mutate()}
+            onPress={() => {
+              if (blockingRams) {
+                setPendingRams(promptFromRams(blockingRams));
+                return;
+              }
+              signInMutation.mutate();
+            }}
             disabled={!selectedProjectId || !declarationReady || busy}
           >
             {signInMutation.isPending || locating ? (
@@ -423,6 +518,16 @@ export function SignInOutScreen() {
           </TouchableOpacity>
         </>
       )}
+      <RamsSignOffModal
+        visible={pendingRams != null}
+        rams={pendingRams}
+        defaultName={`${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim()}
+        submitting={signingRams}
+        onClose={() => {
+          if (!signingRams) setPendingRams(null);
+        }}
+        onConfirm={(payload) => void signRamsAndClockIn(payload)}
+      />
     </ScrollView>
   );
 }
@@ -586,4 +691,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   compliancePillText: { fontSize: 12, color: '#4a026f', fontWeight: '600' },
+  ramsBanner: {
+    backgroundColor: '#fff8e8',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#efd3a0',
+    padding: 12,
+    marginBottom: 12,
+  },
+  ramsBannerTitle: { color: '#8a4b12', fontWeight: '700', marginBottom: 4 },
+  ramsBannerBody: { color: '#5c4528', lineHeight: 20 },
 });

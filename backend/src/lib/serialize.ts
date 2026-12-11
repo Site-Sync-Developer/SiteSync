@@ -10,6 +10,11 @@ import type {
   Incident,
   Document,
   OnboardingRecord,
+  MaterialList,
+  MaterialListItem,
+  PlantLog,
+  Variation,
+  ProjectWorkItem,
 } from '@prisma/client';
 
 /** iOS (ATS) refuses http:// images; upgrade any non-local http URL to https. */
@@ -19,7 +24,37 @@ function secureUrl(url: string | null | undefined): string | undefined {
   return url.replace(/^http:\/\//, 'https://');
 }
 
-export function user(u: PrismaUser) {
+/** Columns list/detail responses actually return. Skips password hashes and push tokens. */
+export const publicUserSelect = {
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  role: true,
+  companyId: true,
+  photoUrl: true,
+  mustChangePassword: true,
+  isActive: true,
+  lastLoginAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+export function user(u: Pick<
+  PrismaUser,
+  | 'id'
+  | 'email'
+  | 'firstName'
+  | 'lastName'
+  | 'role'
+  | 'companyId'
+  | 'photoUrl'
+  | 'mustChangePassword'
+  | 'isActive'
+  | 'lastLoginAt'
+  | 'createdAt'
+  | 'updatedAt'
+>) {
   return {
     id: u.id,
     email: u.email,
@@ -43,6 +78,8 @@ export function company(c: Company) {
     is_active: c.isActive,
     is_suspended: c.isSuspended,
     is_archived: c.isArchived,
+    contracts_manager_email: c.contractsManagerEmail ?? null,
+    contracts_manager_name: c.contractsManagerName ?? null,
     created_at: c.createdAt.toISOString(),
     updated_at: c.updatedAt.toISOString(),
   };
@@ -163,6 +200,141 @@ export function notification(n: Notification) {
   };
 }
 
+export function materialListItem(item: MaterialListItem) {
+  return {
+    id: item.id,
+    material_list_id: item.materialListId,
+    name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    notes: item.notes ?? undefined,
+    sort_order: item.sortOrder,
+  };
+}
+
+export function deliverByLabel(neededBy: Date | null | undefined, note: string | null | undefined): string {
+  const extra = note?.trim() || '';
+  if (!neededBy && !extra) return 'Not set';
+  const datePart = neededBy
+    ? neededBy.toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Europe/London',
+      })
+    : '';
+  if (datePart && extra) return `${datePart}, ${extra}`;
+  return datePart || extra;
+}
+
+export function materialList(
+  list: MaterialList & {
+    items?: MaterialListItem[];
+    project?: { name: string; jobNumber: string | null; address: string | null } | null;
+    submittedBy?: { firstName: string; lastName: string } | null;
+  }
+) {
+  const submittedByName = list.submittedBy
+    ? `${list.submittedBy.firstName} ${list.submittedBy.lastName}`.trim()
+    : undefined;
+  return {
+    id: list.id,
+    company_id: list.companyId,
+    project_id: list.projectId,
+    project_name: list.project?.name,
+    project_job_number: list.project?.jobNumber ?? undefined,
+    project_address: list.project?.address ?? undefined,
+    submitted_by_user_id: list.submittedByUserId,
+    submitted_by_name: submittedByName || undefined,
+    status: list.status,
+    priority: list.priority,
+    needed_by: list.neededBy?.toISOString(),
+    deliver_by: list.neededBy?.toISOString(),
+    deliver_by_note: list.deliverByNote ?? undefined,
+    deliver_by_label: deliverByLabel(list.neededBy, list.deliverByNote),
+    notes: list.notes ?? undefined,
+    manager_notes: list.managerNotes ?? undefined,
+    emailed_to: list.emailedTo ?? undefined,
+    emailed_at: list.emailedAt?.toISOString(),
+    created_at: list.createdAt.toISOString(),
+    updated_at: list.updatedAt.toISOString(),
+    items: (list.items ?? []).map(materialListItem),
+  };
+}
+
+/** Socket and portal webhook body. `deliverBy` is listed first so office systems can read it directly. */
+export function materialListEventPayload(
+  list: Parameters<typeof materialList>[0]
+) {
+  const data = materialList(list);
+  return {
+    deliverBy: data.deliver_by ?? null,
+    deliverByNote: data.deliver_by_note ?? null,
+    deliverByLabel: data.deliver_by_label,
+    ...data,
+  };
+}
+
+type VariationRow = Variation & {
+  project?: { name: string; jobNumber: string | null } | null;
+  submittedBy?: { firstName: string; lastName: string } | null;
+};
+
+export function variation(v: VariationRow, opts?: { includeSignature?: boolean }) {
+  const submittedByName = v.submittedBy
+    ? `${v.submittedBy.firstName} ${v.submittedBy.lastName}`.trim()
+    : undefined;
+  return {
+    id: v.id,
+    company_id: v.companyId,
+    project_id: v.projectId,
+    project_name: v.project?.name,
+    job_number: v.project?.jobNumber ?? undefined,
+    submitted_by_user_id: v.submittedByUserId,
+    submitted_by_name: submittedByName || undefined,
+    reviewed_by_user_id: v.reviewedByUserId ?? undefined,
+    variation_number: v.variationNumber,
+    title: v.title,
+    description: v.description,
+    instructed_by: v.instructedBy ?? undefined,
+    labour_hours: v.labourHours ?? undefined,
+    materials_summary: v.materialsSummary ?? undefined,
+    estimated_value: v.estimatedValue ?? undefined,
+    photo_urls: (v.photoUrls ?? []).map((url) => secureUrl(url) ?? url),
+    client_signer_name: v.clientSignerName ?? undefined,
+    has_client_signature: Boolean(v.clientSignatureData),
+    client_signature_data: opts?.includeSignature ? v.clientSignatureData ?? undefined : undefined,
+    client_signed_at: v.clientSignedAt?.toISOString(),
+    status: v.status,
+    office_notes: v.officeNotes ?? undefined,
+    reviewed_at: v.reviewedAt?.toISOString(),
+    added_to_works_at: v.addedToWorksAt?.toISOString(),
+    added_to_works: Boolean(v.addedToWorksAt),
+    created_at: v.createdAt.toISOString(),
+    updated_at: v.updatedAt.toISOString(),
+  };
+}
+
+export function projectWorkItem(item: ProjectWorkItem) {
+  return {
+    id: item.id,
+    company_id: item.companyId,
+    project_id: item.projectId,
+    variation_id: item.variationId ?? undefined,
+    variation_number: item.variationNumber ?? undefined,
+    title: item.title,
+    description: item.description ?? undefined,
+    status: item.status,
+    sort_order: item.sortOrder,
+    added_by_user_id: item.addedByUserId ?? undefined,
+    completed_by_user_id: item.completedByUserId ?? undefined,
+    completed_at: item.completedAt?.toISOString(),
+    created_at: item.createdAt.toISOString(),
+    updated_at: item.updatedAt.toISOString(),
+  };
+}
+
 export function jobCompletion(j: JobCompletion) {
   return {
     id: j.id,
@@ -208,6 +380,101 @@ export function document(d: Document) {
   };
 }
 
+type VehiclePerson = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+};
+
+export type VehicleRow = {
+  id: string;
+  companyId: string;
+  registration: string;
+  make: string | null;
+  model: string | null;
+  nickname: string | null;
+  fuelCardNumber: string | null;
+  trackerId: string | null;
+  notes: string | null;
+  isActive: boolean;
+  assignedUserId: string | null;
+  assignedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  assignedUser?: VehiclePerson | null;
+  /** Open handover row, if the query included it. Drives acknowledgement on the vehicle response. */
+  assignmentHistory?: { acknowledgedAt: Date | null; conditionNotes: string | null }[];
+};
+
+function vehiclePerson(p: VehiclePerson) {
+  return {
+    id: p.id,
+    first_name: p.firstName,
+    last_name: p.lastName,
+    email: p.email,
+    role: p.role,
+  };
+}
+
+export function vehicle(v: VehicleRow) {
+  const open = v.assignmentHistory?.[0];
+  const acknowledgedAt = open?.acknowledgedAt ?? null;
+  return {
+    id: v.id,
+    company_id: v.companyId,
+    registration: v.registration,
+    make: v.make ?? undefined,
+    model: v.model ?? undefined,
+    nickname: v.nickname ?? undefined,
+    fuel_card_number: v.fuelCardNumber ?? undefined,
+    tracker_id: v.trackerId ?? undefined,
+    notes: v.notes ?? undefined,
+    is_active: v.isActive,
+    assigned_user_id: v.assignedUserId ?? undefined,
+    assigned_at: v.assignedAt?.toISOString(),
+    assigned_user: v.assignedUser ? vehiclePerson(v.assignedUser) : null,
+    responsibility_acknowledged: Boolean(acknowledgedAt),
+    acknowledged_at: acknowledgedAt ? acknowledgedAt.toISOString() : null,
+    condition_notes: open?.conditionNotes ?? null,
+    created_at: v.createdAt.toISOString(),
+    updated_at: v.updatedAt.toISOString(),
+  };
+}
+
+export type VehicleHistoryRow = {
+  id: string;
+  companyId: string;
+  vehicleId: string;
+  userId: string;
+  assignedByUserId: string | null;
+  assignedAt: Date;
+  unassignedAt: Date | null;
+  notes: string | null;
+  acknowledgedAt: Date | null;
+  conditionNotes: string | null;
+  user: VehiclePerson;
+  assignedBy: VehiclePerson | null;
+};
+
+export function vehicleAssignment(h: VehicleHistoryRow) {
+  return {
+    id: h.id,
+    company_id: h.companyId,
+    vehicle_id: h.vehicleId,
+    user_id: h.userId,
+    assigned_by_user_id: h.assignedByUserId ?? undefined,
+    assigned_at: h.assignedAt.toISOString(),
+    unassigned_at: h.unassignedAt?.toISOString(),
+    notes: h.notes ?? undefined,
+    acknowledged_at: h.acknowledgedAt ? h.acknowledgedAt.toISOString() : null,
+    condition_notes: h.conditionNotes ?? null,
+    user: vehiclePerson(h.user),
+    assigned_by: h.assignedBy ? vehiclePerson(h.assignedBy) : null,
+  };
+}
+
 type OnboardingWithUser = OnboardingRecord & {
   lastReminderAt?: Date | null;
   user?: { firstName: string; lastName: string; email: string; role: string };
@@ -236,4 +503,44 @@ export function onboardingRecord(o: OnboardingWithUser) {
     };
   }
   return base;
+}
+
+type PlantLogWithRefs = PlantLog & {
+  project?: { name: string; jobNumber: string | null } | null;
+  responsibleUser?: { firstName: string; lastName: string } | null;
+};
+
+export function plantLog(p: PlantLogWithRefs) {
+  const responsibleName = p.responsibleUser
+    ? `${p.responsibleUser.firstName} ${p.responsibleUser.lastName}`.trim()
+    : undefined;
+  return {
+    id: p.id,
+    company_id: p.companyId,
+    project_id: p.projectId,
+    project_name: p.project?.name,
+    job_number: p.project?.jobNumber ?? undefined,
+    logged_by_user_id: p.loggedByUserId,
+    responsible_user_id: p.responsibleUserId ?? undefined,
+    responsible_user_name: responsibleName || undefined,
+    hire_responsible_user_id: p.ownership === 'hired' ? p.responsibleUserId ?? undefined : undefined,
+    hire_responsible_user_name: p.ownership === 'hired' ? responsibleName || undefined : undefined,
+    name: p.name,
+    category: p.category ?? undefined,
+    ownership: p.ownership,
+    asset_tag_or_serial: p.assetTagOrSerial ?? undefined,
+    quantity: p.quantity,
+    supplier_name: p.supplierName ?? undefined,
+    hire_reference: p.hireReference ?? undefined,
+    daily_rate: p.dailyRate ?? undefined,
+    on_site_at: p.onSiteAt.toISOString(),
+    expected_off_hire_at: p.expectedOffHireAt?.toISOString(),
+    off_hire_requested_at: p.offHireRequestedAt?.toISOString(),
+    off_hired_at: p.offHiredAt?.toISOString(),
+    off_hire_reference: p.offHireReference ?? undefined,
+    status: p.status,
+    notes: p.notes ?? undefined,
+    created_at: p.createdAt.toISOString(),
+    updated_at: p.updatedAt.toISOString(),
+  };
 }

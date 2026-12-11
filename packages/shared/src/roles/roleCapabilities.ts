@@ -14,6 +14,7 @@ export type Capability =
   | 'manage_projects'
   | 'view_reports'
   | 'manage_invoices'
+  | 'manage_vehicles'
   | 'inductions_admin'
   | 'cross_company';
 
@@ -34,6 +35,7 @@ const BY_ROLE: Record<UserRole, Capability[]> = {
     'approve_timesheets',
     'supervisor_compliance',
     'view_reports',
+    'manage_vehicles',
   ],
   admin: [
     'sign_in_out',
@@ -47,6 +49,7 @@ const BY_ROLE: Record<UserRole, Capability[]> = {
     'manage_projects',
     'view_reports',
     'manage_invoices',
+    'manage_vehicles',
     'inductions_admin',
   ],
   superadmin: [
@@ -55,6 +58,7 @@ const BY_ROLE: Record<UserRole, Capability[]> = {
     'manage_projects',
     'view_reports',
     'inductions_admin',
+    'manage_vehicles',
     'cross_company',
   ],
 };

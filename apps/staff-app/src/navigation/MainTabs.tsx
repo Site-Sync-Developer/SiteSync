@@ -2,10 +2,11 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { chatService, useAuthContext } from '@sitesync/shared';
+import { chatService, useAuthContext, variationsService } from '@sitesync/shared';
 import { DashboardStack } from './DashboardStack';
 import { ChatStack } from './ChatStack';
 import { SettingsStack } from './SettingsStack';
+import { VariationsStack } from './VariationsStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -24,6 +25,12 @@ export function MainTabs() {
     queryKey: ['chat', 'unread-count', uid],
     queryFn: () => chatService.getUnreadCount(),
     enabled: Boolean(uid),
+    staleTime: 20_000,
+  });
+  const { data: submittedVariations = [] } = useQuery({
+    queryKey: ['variations', 'badge'],
+    queryFn: () => variationsService.getAll({ status: 'submitted' }),
+    enabled: Boolean(uid),
   });
 
   return (
@@ -41,6 +48,20 @@ export function MainTabs() {
         options={{
           tabBarLabel: 'Home',
           tabBarIcon: tabIcon('home-outline'),
+        }}
+      />
+      <Tab.Screen
+        name="Variations"
+        component={VariationsStack}
+        options={{
+          tabBarLabel: 'Variations',
+          tabBarIcon: tabIcon('document-text-outline'),
+          tabBarBadge:
+            submittedVariations.length > 0
+              ? submittedVariations.length > 99
+                ? '99+'
+                : submittedVariations.length
+              : undefined,
         }}
       />
       <Tab.Screen

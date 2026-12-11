@@ -56,4 +56,9 @@ export const uploadsService = {
   async uploadProfilePhoto(file: { uri: string; name: string; type: string }): Promise<string> {
     return postMultipart('/uploads/profile', file);
   },
+
+  /** RAMS PDFs and ticket photos. */
+  async uploadDocument(file: { uri: string; name: string; type: string }): Promise<string> {
+    return postMultipart('/uploads/documents', file);
+  },
 };

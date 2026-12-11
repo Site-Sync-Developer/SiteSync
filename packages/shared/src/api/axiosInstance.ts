@@ -14,11 +14,10 @@ function isNgrokFreeHost(url: string): boolean {
 }
 
 axiosInstance.interceptors.request.use(async (reqConfig) => {
-  const token = await getStoredToken();
+  const [token, companyId] = await Promise.all([getStoredToken(), getStoredActiveCompanyId()]);
   if (token) {
     reqConfig.headers.Authorization = `Bearer ${token}`;
   }
-  const companyId = await getStoredActiveCompanyId();
   if (companyId) {
     reqConfig.headers['X-Company-Id'] = companyId;
   }

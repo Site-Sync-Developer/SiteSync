@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useCompanyContext } from '@sitesync/shared';
+import { joinCompanyRoom, useCompanyContext } from '@sitesync/shared';
 import type { Company } from '@sitesync/shared';
 
 export function CompanySwitcher() {
@@ -32,6 +32,7 @@ export function CompanySwitcher() {
     setOpen(false);
     if (c.id !== activeCompany?.id) {
       await setActiveCompanyId(c.id);
+      joinCompanyRoom(c.id);
     }
   };
 

@@ -21,6 +21,20 @@ enum JobCompletionStatus {
   approved
 }
 
+enum VariationStatus {
+  submitted
+  approved
+  priced
+  invoiced
+  rejected
+}
+
+enum ProjectWorkItemStatus {
+  pending
+  in_progress
+  completed
+}
+
 enum DocumentType {
   cscs
   health_safety
@@ -35,12 +49,27 @@ enum XeroConnectionStatus {
   reauth_required
 }
 
+enum MaterialListStatus {
+  submitted
+  ordered
+  delivered
+  cancelled
+}
+
+enum MaterialListPriority {
+  normal
+  urgent
+}
+
 model Company {
   id        String   @id @default(uuid())
   name      String
   isActive  Boolean  @default(true) @map("is_active")
   isSuspended Boolean @default(false) @map("is_suspended")
   isArchived Boolean @default(false) @map("is_archived")
+  /// Inbox that receives material lists. When empty, lists are emailed to active company admins.
+  contractsManagerEmail String? @map("contracts_manager_email")
+  contractsManagerName  String? @map("contracts_manager_name")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -48,8 +77,17 @@ model Company {
   memberships CompanyMembership[]
   projects    Project[]
   invitations CompanyInvitation[]
+  materialLists     MaterialList[]
+  vehicles    Vehicle[]
+  vehicleAssignmentHistory VehicleAssignmentHistory[]
+  plantLogs   PlantLog[]
+  variations  Variation[]
+  workItems   ProjectWorkItem[]
   xeroConnection    XeroConnection?
   xeroOAuthPendings XeroOAuthPending[]
+  projectRams       ProjectRams[]
+  ramsSignOffs      RamsSignOff[]
+  staffTickets      StaffTicket[]
 }
 
 model User {
@@ -77,6 +115,10 @@ model User {
   messagesSent           Message[]
   notifications          Notification[]
   jobCompletions         JobCompletion[]
+  variationsSubmitted    Variation[] @relation("VariationSubmittedBy")
+  variationsReviewed     Variation[] @relation("VariationReviewedBy")
+  workItemsAdded         ProjectWorkItem[] @relation("WorkItemAddedBy")
+  workItemsCompleted     ProjectWorkItem[] @relation("WorkItemCompletedBy")
   incidents              Incident[]
   incidentsResolved      Incident[] @relation("IncidentResolvedBy")
   documents              Document[]
@@ -87,6 +129,19 @@ model User {
   xeroConnectionsAsConnector XeroConnection[] @relation("XeroConnectedBy")
   xeroOAuthPendings      XeroOAuthPending[]
   memberships            CompanyMembership[]
+  materialListsSubmitted MaterialList[] @relation("MaterialListSubmittedBy")
+  assignedVehicles       Vehicle[] @relation("VehicleAssignee")
+  vehicleHistoryAsDriver VehicleAssignmentHistory[] @relation("VehicleHistoryDriver")
+  vehicleHistoryAssigned VehicleAssignmentHistory[] @relation("VehicleHistoryAssigner")
+  plantLogsLogged        PlantLog[] @relation("PlantLogLoggedBy")
+  plantLogsResponsible   PlantLog[] @relation("PlantLogResponsible")
+  uploadedProjectRams    ProjectRams[] @relation("RamsUploadedBy")
+  ramsSignOffs           RamsSignOff[]
+  staffTickets           StaffTicket[]
+
+  @@index([companyId])
+  @@index([companyId, deletedAt])
+  @@index([role])
 }
 
 /// Per-company access for a user (admins may belong to multiple companies).
@@ -98,6 +153,7 @@ model CompanyMembership {
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, companyId])
+  @@index([companyId])
   @@map("company_memberships")
 }
 
@@ -141,9 +197,189 @@ model Project {
   timeEntries     TimeEntry[]
   conversations   Conversation[]
   jobCompletions  JobCompletion[]
+  variations      Variation[]
+  workItems       ProjectWorkItem[]
   incidents       Incident[]
+  materialLists   MaterialList[]
+  plantLogs       PlantLog[]
+  projectRams     ProjectRams[]
+  ramsSignOffs    RamsSignOff[]
 
   @@unique([companyId, jobNumber])
+  @@index([companyId, deletedAt])
+  @@index([supervisorId])
+  @@index([assignedStaffId])
+  @@index([createdByUserId])
+  @@index([assignedStaffIds], type: Gin)
+}
+
+/// Company fleet vehicle. `assignedUserId` is the driver currently responsible for it.
+model Vehicle {
+  id             String    @id @default(uuid())
+  companyId      String    @map("company_id")
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Registration stored trimmed and uppercased. Unique per company.
+  registration   String
+  make           String?
+  model          String?
+  nickname       String?
+  fuelCardNumber String?   @map("fuel_card_number")
+  trackerId      String?   @map("tracker_id")
+  notes          String?
+  isActive       Boolean   @default(true) @map("is_active")
+  assignedUserId String?   @map("assigned_user_id")
+  assignedUser   User?     @relation("VehicleAssignee", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  assignedAt     DateTime? @map("assigned_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  assignmentHistory VehicleAssignmentHistory[]
+
+  @@unique([companyId, registration])
+  @@index([companyId, isActive])
+  @@index([assignedUserId])
+  @@map("vehicles")
+}
+
+/// Handover log. The open row (unassignedAt is null) is the current driver's responsibility,
+/// including whether they have acknowledged it.
+model VehicleAssignmentHistory {
+  id               String    @id @default(uuid())
+  companyId        String    @map("company_id")
+  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicleId        String    @map("vehicle_id")
+  vehicle          Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  userId           String    @map("user_id")
+  user             User      @relation("VehicleHistoryDriver", fields: [userId], references: [id], onDelete: Cascade)
+  assignedByUserId String?   @map("assigned_by_user_id")
+  assignedBy       User?     @relation("VehicleHistoryAssigner", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+  assignedAt       DateTime  @default(now()) @map("assigned_at")
+  unassignedAt     DateTime? @map("unassigned_at")
+  notes            String?
+  /// When the responsible driver signed off that the vehicle is logged to them.
+  acknowledgedAt   DateTime? @map("acknowledged_at")
+  /// Optional condition or mileage note recorded at sign-off.
+  conditionNotes   String?   @map("condition_notes")
+
+  @@index([vehicleId, assignedAt])
+  @@map("vehicle_assignment_history")
+}
+
+enum PlantOwnership {
+  owned
+  hired
+}
+
+enum PlantLogStatus {
+  on_site
+  off_hire_requested
+  off_hired
+  returned
+}
+
+/// Company-owned or hired plant logged against a single job.
+model PlantLog {
+  id                 String         @id @default(uuid())
+  companyId          String         @map("company_id")
+  company            Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId          String         @map("project_id")
+  project            Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  loggedByUserId     String         @map("logged_by_user_id")
+  loggedBy           User           @relation("PlantLogLoggedBy", fields: [loggedByUserId], references: [id], onDelete: Cascade)
+  /// Who must call this off hire. For hired plant this is the person responsible for the hire.
+  responsibleUserId  String?        @map("responsible_user_id")
+  responsibleUser    User?          @relation("PlantLogResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  name               String
+  category           String?
+  ownership          PlantOwnership @default(hired)
+  assetTagOrSerial   String?        @map("asset_tag_or_serial")
+  quantity           Int            @default(1)
+  supplierName       String?        @map("supplier_name")
+  hireReference      String?        @map("hire_reference")
+  dailyRate          Float?         @map("daily_rate")
+  onSiteAt           DateTime       @default(now()) @map("on_site_at")
+  expectedOffHireAt  DateTime?      @map("expected_off_hire_at")
+  offHireRequestedAt DateTime?      @map("off_hire_requested_at")
+  offHiredAt         DateTime?      @map("off_hired_at")
+  offHireReference   String?        @map("off_hire_reference")
+  status             PlantLogStatus @default(on_site)
+  notes              String?
+  /// London Friday this row was included in the off-hire reminder. Stops a restart sending it again the same day.
+  lastFridayReminderSentAt DateTime? @map("last_friday_reminder_sent_at")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  @@index([companyId, projectId, status])
+  @@index([companyId, expectedOffHireAt])
+}
+
+/// Risk assessment & method statement published against a job. A new upload bumps `version` so previous sign-offs no longer satisfy clock-in.
+model ProjectRams {
+  id                          String   @id @default(uuid())
+  companyId                   String   @map("company_id")
+  company                     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId                   String   @map("project_id")
+  project                     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title                       String
+  documentUrl                 String?  @map("document_url")
+  summaryText                 String?  @map("summary_text") @db.Text
+  version                     Int      @default(1)
+  requireSignOffBeforeClockIn Boolean  @default(true) @map("require_sign_off_before_clock_in")
+  isActive                    Boolean  @default(true) @map("is_active")
+  uploadedByUserId            String   @map("uploaded_by_user_id")
+  uploadedBy                  User     @relation("RamsUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  createdAt                   DateTime @default(now()) @map("created_at")
+  updatedAt                   DateTime @updatedAt @map("updated_at")
+
+  signOffs RamsSignOff[]
+
+  @@index([companyId, projectId, isActive])
+  @@map("ProjectRams")
+}
+
+/// Worker acknowledgement of a specific RAMS version. Unique per person per version so a bumped version must be signed again.
+model RamsSignOff {
+  id            String      @id @default(uuid())
+  companyId     String      @map("company_id")
+  company       Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ramsId        String      @map("rams_id")
+  rams          ProjectRams @relation(fields: [ramsId], references: [id], onDelete: Cascade)
+  projectId     String      @map("project_id")
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId        String      @map("user_id")
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version       Int
+  signedAt      DateTime    @default(now()) @map("signed_at")
+  signerName    String      @map("signer_name")
+  signatureData String?     @map("signature_data") @db.Text
+
+  @@unique([ramsId, userId, version])
+  @@index([projectId, userId])
+  @@map("RamsSignOff")
+}
+
+/// CSCS, CPCS, driving licence and other cards held by a worker, with expiry-alert bookkeeping.
+model StaffTicket {
+  id                 String    @id @default(uuid())
+  companyId          String    @map("company_id")
+  company            Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId             String    @map("user_id")
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticketType         String    @map("ticket_type")
+  cardNumber         String?   @map("card_number")
+  issuer             String?
+  issuedAt           DateTime? @map("issued_at")
+  expiresAt          DateTime  @map("expires_at")
+  photoUrl           String?   @map("photo_url")
+  notes              String?   @db.Text
+  alert30dSentAt     DateTime? @map("alert_30d_sent_at")
+  alert7dSentAt      DateTime? @map("alert_7d_sent_at")
+  alertExpiredSentAt DateTime? @map("alert_expired_sent_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@index([companyId, expiresAt])
+  @@map("StaffTicket")
 }
 
 model CompanyInvitation {
@@ -157,7 +393,49 @@ model CompanyInvitation {
   usedAt    DateTime? @map("used_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
+  @@index([companyId])
+  @@index([email])
   @@map("company_invitations")
+}
+
+model MaterialList {
+  id                String               @id @default(uuid())
+  companyId         String               @map("company_id")
+  company           Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId         String               @map("project_id")
+  project           Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submittedByUserId String               @map("submitted_by_user_id")
+  submittedBy       User                 @relation("MaterialListSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Cascade)
+  status            MaterialListStatus   @default(submitted)
+  priority          MaterialListPriority @default(normal)
+  neededBy          DateTime?            @map("needed_by")
+  /// Half-day or clock note shown with Deliver by, e.g. AM, PM, or 14:30.
+  deliverByNote     String?              @map("deliver_by_note")
+  notes             String?
+  managerNotes      String?              @map("manager_notes")
+  emailedTo         String?              @map("emailed_to")
+  emailedAt         DateTime?            @map("emailed_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  items MaterialListItem[]
+
+  @@index([companyId, projectId, createdAt])
+  @@map("material_lists")
+}
+
+model MaterialListItem {
+  id             String       @id @default(uuid())
+  materialListId String       @map("material_list_id")
+  materialList   MaterialList @relation(fields: [materialListId], references: [id], onDelete: Cascade)
+  name           String
+  quantity       Float
+  unit           String
+  notes          String?
+  sortOrder      Int          @default(0) @map("sort_order")
+
+  @@index([materialListId])
+  @@map("material_list_items")
 }
 
 model TimeEntry {
@@ -189,6 +467,9 @@ model TimeEntry {
   approvedAt       DateTime? @map("approved_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, signInAt])
+  @@index([projectId])
 }
 
 model Conversation {
@@ -204,6 +485,9 @@ model Conversation {
 
   participants ConversationParticipant[]
   messages     Message[]
+
+  @@index([companyId, updatedAt])
+  @@index([projectId])
 }
 
 model ConversationParticipant {
@@ -213,6 +497,7 @@ model ConversationParticipant {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([conversationId, userId])
+  @@index([userId])
 }
 
 enum ConversationType {
@@ -232,6 +517,8 @@ model Message {
   attachmentUrl  String?  @map("attachment_url")
   readBy         String[] @default([]) @map("read_by")
   createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
 }
 
 model Notification {
@@ -245,6 +532,9 @@ model Notification {
   actionParams Json?   @map("action_params")
   read      Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([userId, read])
 }
 
 model JobCompletion {
@@ -258,6 +548,71 @@ model JobCompletion {
   status      JobCompletionStatus  @default(pending)
   createdAt   DateTime             @default(now()) @map("created_at")
   updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([projectId, status])
+}
+
+/// Extra works / daywork captured on site and priced by the office.
+model Variation {
+  id                  String          @id @default(uuid())
+  companyId           String          @map("company_id")
+  company             Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId           String          @map("project_id")
+  project             Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submittedByUserId   String          @map("submitted_by_user_id")
+  submittedBy         User            @relation("VariationSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Cascade)
+  reviewedByUserId    String?         @map("reviewed_by_user_id")
+  reviewedBy          User?           @relation("VariationReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  variationNumber     String          @map("variation_number")
+  title               String
+  description         String
+  instructedBy        String?         @map("instructed_by")
+  labourHours         Float?          @map("labour_hours")
+  materialsSummary    String?         @map("materials_summary")
+  estimatedValue      Float?          @map("estimated_value")
+  photoUrls           String[]        @default([]) @map("photo_urls")
+  clientSignerName    String?         @map("client_signer_name")
+  clientSignatureData String?         @map("client_signature_data") @db.Text
+  clientSignedAt      DateTime?       @map("client_signed_at")
+  status              VariationStatus @default(submitted)
+  officeNotes         String?         @map("office_notes")
+  reviewedAt          DateTime?       @map("reviewed_at")
+  /// Set when the office agrees the variation and it is placed on the job works list.
+  addedToWorksAt      DateTime?       @map("added_to_works_at")
+  workItem            ProjectWorkItem?
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  @@unique([projectId, variationNumber])
+  @@index([companyId, projectId, createdAt])
+  @@index([companyId, status])
+}
+
+/// Agreed scope for a job, including extras accepted from a variation.
+model ProjectWorkItem {
+  id                String                @id @default(uuid())
+  companyId         String                @map("company_id")
+  company           Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId         String                @map("project_id")
+  project           Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  variationId       String?               @unique @map("variation_id")
+  variation         Variation?            @relation(fields: [variationId], references: [id], onDelete: SetNull)
+  variationNumber   String?               @map("variation_number")
+  title             String
+  description       String?
+  status            ProjectWorkItemStatus @default(pending)
+  sortOrder         Int                   @default(0) @map("sort_order")
+  addedByUserId     String?               @map("added_by_user_id")
+  addedBy           User?                 @relation("WorkItemAddedBy", fields: [addedByUserId], references: [id], onDelete: SetNull)
+  completedByUserId String?               @map("completed_by_user_id")
+  completedBy       User?                 @relation("WorkItemCompletedBy", fields: [completedByUserId], references: [id], onDelete: SetNull)
+  completedAt       DateTime?             @map("completed_at")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  @@index([companyId, projectId, sortOrder])
+  @@index([projectId, status])
 }
 
 model Incident {
@@ -277,6 +632,11 @@ model Incident {
   resolvedAt  DateTime? @map("resolved_at")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([status, severity])
+  @@index([createdAt])
 }
 
 model Document {
@@ -290,6 +650,8 @@ model Document {
   verified    Boolean      @default(false)
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([userId])
 }
 
 model OnboardingRecord {
@@ -308,6 +670,7 @@ model OnboardingRecord {
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   @@unique([userId])
+  @@index([completedAt])
 }
 
 /// One row per company: company-scoped Xero tenant and encrypted tokens (never exposed to mobile clients).

@@ -13,9 +13,12 @@ export { chatService } from './chatService';
 export { uploadsService } from './uploadsService';
 export { notificationsService } from './notificationsService';
 export { jobCompletionsService } from './jobCompletionsService';
+export { variationsService } from './variationsService';
+export { projectWorksService } from './projectWorksService';
 export { incidentsService } from './incidentsService';
 export { onboardingService } from './onboardingService';
 export { documentService } from './documentService';
+export type { DocumentWithOwner } from './documentService';
 export { governanceService } from './governanceService';
 export { xeroService } from './xeroService';
 export type {
@@ -31,3 +34,9 @@ export type {
 export { pushService } from './pushService';
 export { trashService } from './trashService';
 export type { TrashData, TrashProject, TrashUser } from './trashService';
+export { materialListsService } from './materialListsService';
+export { vehiclesService } from './vehiclesService';
+export { plantLogsService } from './plantLogsService';
+export type { PlantLogListParams, PlantLogWrite } from './plantLogsService';
+export { ramsService } from './ramsService';
+export { ticketsService } from './ticketsService';

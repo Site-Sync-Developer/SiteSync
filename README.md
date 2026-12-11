@@ -202,6 +202,8 @@ Copy `backend/.env.example` to `backend/.env` and configure:
 - `DATABASE_URL`
 - `DIRECT_URL` (Supabase direct, non-pooled URL for Prisma migrations/introspection)
 - `JWT_SECRET`
+- `PORTAL_WEBHOOK_URL` (optional portal webhook; leave empty to disable instant sync)
+- `PORTAL_WEBHOOK_SECRET` (optional shared HMAC secret for that webhook)
 - `EMAIL_FROM` (sender, for example `developer@sitesync.uk`)
 - `SMTP_HOST`
 - `SMTP_PORT` (usually `587`)

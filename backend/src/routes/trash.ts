@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../db';
 import type { AuthedRequest } from '../middleware/auth';
 import { authMiddleware, effectiveRole } from '../middleware/auth';
+import { notifyProjectChange } from '../lib/portalWebhook';
 
 const router = Router();
 router.use(authMiddleware);
@@ -72,7 +73,8 @@ router.put('/projects/:id/restore', async (req: AuthedRequest, res) => {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
-  await prisma.project.update({ where: { id: p.id }, data: { deletedAt: null } });
+  const restored = await prisma.project.update({ where: { id: p.id }, data: { deletedAt: null } });
+  notifyProjectChange('project.updated', restored);
   res.json({ ok: true });
 });
 
