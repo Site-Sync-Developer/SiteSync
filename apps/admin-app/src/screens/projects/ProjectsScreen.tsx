@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, Platform, TextInput } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,7 +10,7 @@ import type { ProjectsStackParamList } from '../../navigation/ProjectsStack';
 
 type Nav = NativeStackNavigationProp<ProjectsStackParamList, 'ProjectsList'>;
 
-function ProjectItem({
+const ProjectItem = React.memo(function ProjectItem({
   item,
   onEdit,
   onDelete,
@@ -50,7 +50,7 @@ function ProjectItem({
       </View>
     </View>
   );
-}
+});
 
 export function ProjectsScreen() {
   const navigation = useNavigation<Nav>();
@@ -75,15 +75,21 @@ export function ProjectsScreen() {
     },
   });
 
-  const onEdit = (item: Project) => {
-    navigation.navigate('CreateProject', { projectId: item.id });
-  };
+  const onEdit = useCallback(
+    (item: Project) => {
+      navigation.navigate('CreateProject', { projectId: item.id });
+    },
+    [navigation]
+  );
 
-  const onArchive = (item: Project) => {
-    archiveMutation.mutate({ id: item.id, archived: !item.archived });
-  };
+  const onArchive = useCallback(
+    (item: Project) => {
+      archiveMutation.mutate({ id: item.id, archived: !item.archived });
+    },
+    [archiveMutation]
+  );
 
-  const onDelete = (item: Project) => {
+  const onDelete = useCallback((item: Project) => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const confirmed = window.confirm(`Delete "${item.name}"? This cannot be undone.`);
       if (confirmed) {
@@ -99,7 +105,7 @@ export function ProjectsScreen() {
         { text: 'Delete', style: 'destructive', onPress: () => deleteMutation.mutate(item.id) },
       ]
     );
-  };
+  }, [deleteMutation]);
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return projects;
@@ -109,6 +115,13 @@ export function ProjectsScreen() {
         .includes(q)
     );
   }, [projects, search]);
+
+  const renderProject = useCallback(
+    ({ item }: { item: Project }) => (
+      <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} />
+    ),
+    [onEdit, onDelete, onArchive]
+  );
 
   if (isLoading) return <View style={styles.centered}><Text>Loading...</Text></View>;
 
@@ -131,9 +144,11 @@ export function ProjectsScreen() {
       <FlatList
         data={filteredProjects}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ProjectItem item={item} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} />
-        )}
+        renderItem={renderProject}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
       />
     </View>
   );

@@ -4,7 +4,9 @@ import { config } from '../config/apiConfig';
 let socket: Socket | null = null;
 
 export function initSocket(token: string, userId: string): Socket {
-  if (socket?.connected) {
+  if (socket) {
+    socket.auth = { token };
+    if (!socket.connected) socket.connect();
     return socket;
   }
 
@@ -12,6 +14,10 @@ export function initSocket(token: string, userId: string): Socket {
     auth: { token },
     // Web often blocks raw WS; polling keeps new-message + unread invalidation working.
     transports: ['websocket', 'polling'],
+    upgrade: true,
+    rememberUpgrade: true,
+    reconnection: true,
+    timeout: 10_000,
   });
 
   socket.on('connect', () => {

@@ -19,7 +19,37 @@ function secureUrl(url: string | null | undefined): string | undefined {
   return url.replace(/^http:\/\//, 'https://');
 }
 
-export function user(u: PrismaUser) {
+/** Columns list/detail responses actually return. Skips password hashes and push tokens. */
+export const publicUserSelect = {
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  role: true,
+  companyId: true,
+  photoUrl: true,
+  mustChangePassword: true,
+  isActive: true,
+  lastLoginAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+export function user(u: Pick<
+  PrismaUser,
+  | 'id'
+  | 'email'
+  | 'firstName'
+  | 'lastName'
+  | 'role'
+  | 'companyId'
+  | 'photoUrl'
+  | 'mustChangePassword'
+  | 'isActive'
+  | 'lastLoginAt'
+  | 'createdAt'
+  | 'updatedAt'
+>) {
   return {
     id: u.id,
     email: u.email,

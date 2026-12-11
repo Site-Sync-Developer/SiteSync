@@ -24,6 +24,7 @@ export function MainTabs() {
     queryKey: ['chat', 'unread-count', uid],
     queryFn: () => chatService.getUnreadCount(),
     enabled: Boolean(uid),
+    staleTime: 20_000,
   });
 
   return (

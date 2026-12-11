@@ -7,13 +7,14 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import {
   AuthProvider,
   CompanyProvider,
   useAuthContext,
   SocketProvider,
   RegisterExpoPush,
+  createAppQueryClient,
 } from '@sitesync/shared';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -22,7 +23,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const queryClient = new QueryClient();
+const queryClient = createAppQueryClient();
 
 /**
  * Deep links, e.g. https://<admin-web-host>/projects/<projectId> opens that project's edit screen.

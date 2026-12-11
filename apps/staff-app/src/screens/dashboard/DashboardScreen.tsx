@@ -18,17 +18,26 @@ import type { StaffDashboardStackParamList } from '../../navigation/DashboardSta
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'DashboardHome'>;
 
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <Text style={styles.nowInline}>Current time: {now.toLocaleTimeString()}</Text>;
+}
+
 export function DashboardScreen() {
   const { user } = useAuthContext();
   const navigation = useNavigation<Nav>();
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const [now, setNow] = useState(new Date());
 
   const isSupervisor = user?.role === 'supervisor';
   const { data: entries = [] } = useQuery({
     queryKey: ['timesheets', isSupervisor ? 'supervisor-dashboard' : user?.id],
     queryFn: () => (isSupervisor ? timesheetsService.getAll() : timesheetsService.getByUserId(user!.id)),
     enabled: !!user?.id,
+    staleTime: 5_000,
   });
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -44,11 +53,6 @@ export function DashboardScreen() {
     if (!isSupervisor || !user?.id) return [];
     return projects.filter((p) => p.supervisor_id === user.id);
   }, [isSupervisor, user?.id, projects]);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!isSupervisor) {
@@ -106,7 +110,7 @@ export function DashboardScreen() {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
-    route: keyof StaffDashboardStackParamList;
+    route: Exclude<keyof StaffDashboardStackParamList, 'JobCompletionSubmit'>;
   }[] = [
     {
       title: 'Sign in / out',
@@ -139,7 +143,7 @@ export function DashboardScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.welcome}>Hello, {user?.first_name || 'Staff'}</Text>
-      <Text style={styles.nowInline}>Current time: {now.toLocaleTimeString()}</Text>
+      <LiveClock />
       <Text style={styles.subtitle}>
         {isSupervisor
           ? `Project view: ${

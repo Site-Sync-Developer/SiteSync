@@ -1,6 +1,8 @@
+import './patchAsyncErrors';
 import path from 'path';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import { corsOrigin } from './corsConfig';
 import authRoutes from './routes/auth';
@@ -24,6 +26,16 @@ import trashRoutes from './routes/trash';
 
 export function createApp() {
   const app = express();
+  app.use(
+    compression({
+      threshold: 1024,
+      filter: (req, res) => {
+        // Engine.IO frames its own polling payloads. Leave that path alone.
+        if (req.path.startsWith('/socket.io')) return false;
+        return compression.filter(req, res);
+      },
+    })
+  );
   app.use(
     cors({
       origin: corsOrigin(),

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Response, NextFunction } from 'express';
-import type { UserRole, ConversationType } from '@prisma/client';
+import { Prisma, type UserRole, type ConversationType } from '@prisma/client';
 import { prisma } from '../db';
 import type { AuthedRequest } from '../middleware/auth';
 import { authMiddleware } from '../middleware/auth';
@@ -41,6 +41,24 @@ router.use((req: AuthedRequest, _res, next) => {
 
 function getIo(req: AuthedRequest): IoServer | undefined {
   return req.app.get('io');
+}
+
+/** One grouped query for per-conversation unread counts (replaces N count queries). */
+async function unreadCountsByConversation(conversationIds: string[], uid: string): Promise<Map<string, number>> {
+  const unreadByConv = new Map<string, number>();
+  if (conversationIds.length === 0) return unreadByConv;
+  const rows = await prisma.$queryRaw<Array<{ conversation_id: string; count: number }>>`
+    SELECT conversation_id, COUNT(*)::int AS count
+    FROM "Message"
+    WHERE conversation_id IN (${Prisma.join(conversationIds)})
+      AND sender_id <> ${uid}
+      AND NOT (${uid} = ANY(read_by))
+    GROUP BY conversation_id
+  `;
+  for (const row of rows) {
+    unreadByConv.set(row.conversation_id, Number(row.count));
+  }
+  return unreadByConv;
 }
 
 function superadminChatAllowed(requesterRole: UserRole, otherRoles: UserRole[]): boolean {
@@ -113,22 +131,7 @@ router.get('/conversations', wrap(async (req: AuthedRequest, res) => {
   });
 
   const convIds = allowedList.map((c) => c.id);
-  const unreadByConv = new Map<string, number>();
-  if (convIds.length) {
-    // Per-conversation counts (same filter as GET /unread-count) — avoids groupBy _count edge cases.
-    await Promise.all(
-      convIds.map(async (cid) => {
-        const n = await prisma.message.count({
-          where: {
-            conversationId: cid,
-            senderId: { not: uid },
-            NOT: { readBy: { has: uid } },
-          },
-        });
-        unreadByConv.set(cid, n);
-      })
-    );
-  }
+  const unreadByConv = await unreadCountsByConversation(convIds, uid);
 
   res.json(
     allowedList.map((c) => {

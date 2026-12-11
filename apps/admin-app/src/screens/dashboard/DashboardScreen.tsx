@@ -23,6 +23,15 @@ import type { DashboardStackParamList } from '../../navigation/DashboardStack';
 
 type Nav = NativeStackNavigationProp<DashboardStackParamList, 'DashboardHome'>;
 
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <Text style={styles.nowInline}>Current time: {now.toLocaleTimeString()}</Text>;
+}
+
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
     <View style={styles.statCard}>
@@ -37,7 +46,6 @@ export function DashboardScreen() {
   const { activeCompany } = useCompanyContext();
   const navigation = useNavigation<Nav>();
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const [now, setNow] = useState(new Date());
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
@@ -62,11 +70,6 @@ export function DashboardScreen() {
     if (!isSupervisor || !user?.id) return [];
     return projects.filter((p) => p.supervisor_id === user.id || p.assigned_staff_id === user.id || (p.assigned_staff_ids ?? []).includes(user.id));
   }, [isSupervisor, user?.id, projects]);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!isSupervisor) {
@@ -109,40 +112,55 @@ export function DashboardScreen() {
     return visibleUsers.filter((u) => ids.has(u.id)).length;
   }, [isSupervisor, selectedProject, scopedTimesheets, visibleUsers]);
 
-  const openShifts = scopedTimesheets.filter((t) => !t.sign_out_at).length;
-  const pendingJobs = scopedJobs.filter((j) => j.status === 'pending').length;
+  const openShifts = useMemo(
+    () => scopedTimesheets.filter((t) => !t.sign_out_at).length,
+    [scopedTimesheets]
+  );
+  const pendingJobs = useMemo(
+    () => scopedJobs.filter((j) => j.status === 'pending').length,
+    [scopedJobs]
+  );
+  const openByProject = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of timesheets) {
+      if (entry.sign_out_at) continue;
+      counts.set(entry.project_id, (counts.get(entry.project_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [timesheets]);
 
   const liveJobs = useMemo(
     () => projects.filter((p) => !p.completed && !p.archived && p.can_be_active),
     [projects]
   );
 
-  const allMenu: {
-    title: string;
-    subtitle: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    route: keyof DashboardStackParamList;
-    need?: Capability;
-  }[] = [
-    { title: 'Governance', subtitle: 'Global platform overview', icon: 'globe-outline', route: 'Governance', need: 'cross_company' },
-    { title: 'Users', subtitle: 'Team & roles', icon: 'people-outline', route: 'Users', need: 'manage_users' },
-    { title: 'Projects', subtitle: 'Sites & jobs', icon: 'business-outline', route: 'Projects', need: 'manage_projects' },
-    { title: 'Timesheets', subtitle: 'Attendance & hours', icon: 'time-outline', route: 'Timesheets' },
-    { title: 'Job completions', subtitle: 'Approve work', icon: 'checkmark-done-outline', route: 'Jobs' },
-    { title: 'Reports', subtitle: 'Attendance summaries', icon: 'bar-chart-outline', route: 'Reports', need: 'view_reports' },
-    { title: 'Invoices', subtitle: 'Xero sales invoices', icon: 'receipt-outline', route: 'Invoices', need: 'manage_invoices' },
-    { title: 'Incident reports', subtitle: 'Track and resolve incidents', icon: 'warning-outline', route: 'Incidents' },
-  ];
-
-  const menuItems = allMenu.filter((item) => {
-    if (!item.need) return true;
-    return hasCapability(user?.role, item.need);
-  });
+  const menuItems = useMemo(() => {
+    const allMenu: {
+      title: string;
+      subtitle: string;
+      icon: keyof typeof Ionicons.glyphMap;
+      route: keyof DashboardStackParamList;
+      need?: Capability;
+    }[] = [
+      { title: 'Governance', subtitle: 'Global platform overview', icon: 'globe-outline', route: 'Governance', need: 'cross_company' },
+      { title: 'Users', subtitle: 'Team & roles', icon: 'people-outline', route: 'Users', need: 'manage_users' },
+      { title: 'Projects', subtitle: 'Sites & jobs', icon: 'business-outline', route: 'Projects', need: 'manage_projects' },
+      { title: 'Timesheets', subtitle: 'Attendance & hours', icon: 'time-outline', route: 'Timesheets' },
+      { title: 'Job completions', subtitle: 'Approve work', icon: 'checkmark-done-outline', route: 'Jobs' },
+      { title: 'Reports', subtitle: 'Attendance summaries', icon: 'bar-chart-outline', route: 'Reports', need: 'view_reports' },
+      { title: 'Invoices', subtitle: 'Xero sales invoices', icon: 'receipt-outline', route: 'Invoices', need: 'manage_invoices' },
+      { title: 'Incident reports', subtitle: 'Track and resolve incidents', icon: 'warning-outline', route: 'Incidents' },
+    ];
+    return allMenu.filter((item) => {
+      if (!item.need) return true;
+      return hasCapability(user?.role, item.need);
+    });
+  }, [user?.role]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.welcome}>Welcome, {user?.first_name || 'Admin'}</Text>
-      <Text style={styles.nowInline}>Current time: {now.toLocaleTimeString()}</Text>
+      <LiveClock />
       <Text style={styles.subtitle}>
         {isSupervisor
           ? selectedProject
@@ -191,7 +209,7 @@ export function DashboardScreen() {
       ) : (
         <View style={styles.liveJobsList}>
           {liveJobs.map((p) => {
-            const onSite = timesheets.filter((t) => t.project_id === p.id && !t.sign_out_at).length;
+            const onSite = openByProject.get(p.id) ?? 0;
             return (
               <Pressable
                 key={p.id}

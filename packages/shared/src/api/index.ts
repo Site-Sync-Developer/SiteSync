@@ -16,6 +16,7 @@ export { jobCompletionsService } from './jobCompletionsService';
 export { incidentsService } from './incidentsService';
 export { onboardingService } from './onboardingService';
 export { documentService } from './documentService';
+export type { DocumentWithOwner } from './documentService';
 export { governanceService } from './governanceService';
 export { xeroService } from './xeroService';
 export type {

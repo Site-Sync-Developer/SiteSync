@@ -91,7 +91,7 @@ function startServer(port: number, attemptsLeft: number) {
   };
 
   httpServer.once('error', onError);
-  httpServer.listen(port, () => {
+  httpServer.listen(port, '0.0.0.0', () => {
     httpServer.off('error', onError);
     const address = httpServer.address();
     const activePort = typeof address === 'object' && address ? address.port : port;

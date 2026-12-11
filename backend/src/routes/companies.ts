@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../db';
 import type { AuthedRequest } from '../middleware/auth';
-import { authMiddleware } from '../middleware/auth';
+import { authMiddleware, invalidateAuthCache } from '../middleware/auth';
 import * as S from '../lib/serialize';
 
 const router = Router();
@@ -112,9 +112,11 @@ router.post('/:id/admins', async (req: AuthedRequest, res) => {
   }
   const userId = String(req.body?.user_id ?? req.body?.userId ?? '').trim();
   if (!userId) return res.status(400).json({ error: 'user_id required' });
-  const company = await prisma.company.findUnique({ where: { id: req.params.id } });
+  const [company, user] = await Promise.all([
+    prisma.company.findUnique({ where: { id: req.params.id } }),
+    prisma.user.findUnique({ where: { id: userId } }),
+  ]);
   if (!company) return res.status(404).json({ error: 'Not found' });
-  const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return res.status(404).json({ error: 'User not found' });
   const updated = await prisma.user.update({
     where: { id: user.id },
@@ -125,6 +127,7 @@ router.post('/:id/admins', async (req: AuthedRequest, res) => {
     create: { userId, companyId: req.params.id, role: 'admin' },
     update: { role: 'admin' },
   });
+  invalidateAuthCache(user.id);
   res.json(S.user(updated));
 });
 

@@ -196,10 +196,11 @@ export function ChatListScreen() {
   const [activeTab, setActiveTab] = useState<ChatTab>('direct');
   const searchTerm = searchQuery.trim();
 
-  const { data: conversations = [], isLoading, refetch, isRefetching } = useQuery({
+  const { data: conversations = [], isLoading, refetch, isRefetching, isStale } = useQuery({
     queryKey: ['chat', 'conversations', uid],
     queryFn: () => chatService.getConversations(),
     enabled: Boolean(uid),
+    staleTime: 15_000,
   });
 
   const { data: users = [] } = useQuery({
@@ -213,8 +214,8 @@ export function ChatListScreen() {
   });
   useFocusEffect(
     useCallback(() => {
-      void refetch();
-    }, [refetch])
+      if (isStale) void refetch();
+    }, [isStale, refetch])
   );
 
   const deleteConversationMutation = useMutation({
@@ -345,6 +346,10 @@ export function ChatListScreen() {
       <FlatList
         data={filteredRows}
         keyExtractor={(r) => r.conv.id}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor="#4a026f" />
         }

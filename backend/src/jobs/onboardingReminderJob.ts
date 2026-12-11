@@ -30,19 +30,21 @@ export function startOnboardingReminderJob(prisma: PrismaClient, io: IoServer | 
         },
         select: { id: true, userId: true },
       });
-      for (const row of pending) {
-        await createNotification(prisma, io, {
-          userId: row.userId,
-          title: 'Complete your onboarding',
-          body: 'Your onboarding is still outstanding. Please complete the forms in the app.',
-          type: 'warning',
-          actionRoute: 'Onboarding',
-        });
-        await prisma.onboardingRecord.update({
-          where: { id: row.id },
-          data: { lastReminderAt: new Date() },
-        });
-      }
+      await Promise.all(
+        pending.map(async (row) => {
+          await createNotification(prisma, io, {
+            userId: row.userId,
+            title: 'Complete your onboarding',
+            body: 'Your onboarding is still outstanding. Please complete the forms in the app.',
+            type: 'warning',
+            actionRoute: 'Onboarding',
+          });
+          await prisma.onboardingRecord.update({
+            where: { id: row.id },
+            data: { lastReminderAt: new Date() },
+          });
+        })
+      );
       if (pending.length) {
         console.log(`[onboarding-reminder] sent ${pending.length} reminder(s)`);
       }

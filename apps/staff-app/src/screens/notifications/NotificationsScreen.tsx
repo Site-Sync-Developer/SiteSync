@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +7,7 @@ import Swipeable from 'react-native-gesture-handler/Swipeable';
 import { notificationsService } from '@sitesync/shared';
 import type { Notification } from '@sitesync/shared';
 
-function NotificationItem({
+const NotificationItem = React.memo(function NotificationItem({
   item,
   onMarkRead,
   onDismiss,
@@ -83,7 +83,7 @@ function NotificationItem({
       </View>
     </Swipeable>
   );
-}
+});
 
 export function NotificationsScreen() {
   const navigation = useNavigation<any>();
@@ -104,7 +104,10 @@ export function NotificationsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      const updatedAt = queryClient.getQueryState(['notifications'])?.dataUpdatedAt ?? 0;
+      if (Date.now() - updatedAt > 15_000) {
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      }
     }, [queryClient])
   );
 
@@ -114,14 +117,34 @@ export function NotificationsScreen() {
   });
   const markReadMutation = useMutation({
     mutationFn: (id: string) => notificationsService.markRead(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'] });
+      const prev = queryClient.getQueryData<Notification[]>(['notifications']);
+      queryClient.setQueryData<Notification[]>(['notifications'], (old) =>
+        old?.map((n) => (n.id === id ? { ...n, read: true } : n))
+      );
+      return { prev };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['notifications'], ctx.prev);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
   const dismissMutation = useMutation({
     mutationFn: (id: string) => notificationsService.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'] });
+      const prev = queryClient.getQueryData<Notification[]>(['notifications']);
+      queryClient.setQueryData<Notification[]>(['notifications'], (old) => old?.filter((n) => n.id !== id));
+      return { prev };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['notifications'], ctx.prev);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
@@ -154,6 +177,10 @@ export function NotificationsScreen() {
             actionsDisabled={markReadMutation.isPending || dismissMutation.isPending}
           />
         )}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
       />
     </View>
   );
