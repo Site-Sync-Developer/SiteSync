@@ -11,3 +11,4 @@ export * from './onboarding';
 export * from './compliance';
 export * from './governance';
 export * from './materialList';
+export * from './vehicle';

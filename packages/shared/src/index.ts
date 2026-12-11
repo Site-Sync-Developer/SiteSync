@@ -11,7 +11,7 @@ export { AuthProvider, useAuthContext } from "./hooks/AuthContext";
 export { CompanyProvider, useCompanyContext } from "./hooks/CompanyContext";
 export type { CompanyContextValue } from "./hooks/CompanyContext";
 export { SocketProvider } from "./hooks/SocketProvider";
-export { initSocket, getSocket, disconnectSocket, setSocketCompany } from "./socket/socketClient";
+export { initSocket, getSocket, disconnectSocket, setSocketCompany, joinCompanyRoom } from "./socket/socketClient";
 export {
   setActiveChatConversationId,
   getActiveChatConversationId,

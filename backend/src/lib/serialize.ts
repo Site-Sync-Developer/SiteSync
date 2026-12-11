@@ -318,6 +318,101 @@ export function document(d: Document) {
   };
 }
 
+type VehiclePerson = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+};
+
+export type VehicleRow = {
+  id: string;
+  companyId: string;
+  registration: string;
+  make: string | null;
+  model: string | null;
+  nickname: string | null;
+  fuelCardNumber: string | null;
+  trackerId: string | null;
+  notes: string | null;
+  isActive: boolean;
+  assignedUserId: string | null;
+  assignedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  assignedUser?: VehiclePerson | null;
+  /** Open handover row, if the query included it. Drives acknowledgement on the vehicle response. */
+  assignmentHistory?: { acknowledgedAt: Date | null; conditionNotes: string | null }[];
+};
+
+function vehiclePerson(p: VehiclePerson) {
+  return {
+    id: p.id,
+    first_name: p.firstName,
+    last_name: p.lastName,
+    email: p.email,
+    role: p.role,
+  };
+}
+
+export function vehicle(v: VehicleRow) {
+  const open = v.assignmentHistory?.[0];
+  const acknowledgedAt = open?.acknowledgedAt ?? null;
+  return {
+    id: v.id,
+    company_id: v.companyId,
+    registration: v.registration,
+    make: v.make ?? undefined,
+    model: v.model ?? undefined,
+    nickname: v.nickname ?? undefined,
+    fuel_card_number: v.fuelCardNumber ?? undefined,
+    tracker_id: v.trackerId ?? undefined,
+    notes: v.notes ?? undefined,
+    is_active: v.isActive,
+    assigned_user_id: v.assignedUserId ?? undefined,
+    assigned_at: v.assignedAt?.toISOString(),
+    assigned_user: v.assignedUser ? vehiclePerson(v.assignedUser) : null,
+    responsibility_acknowledged: Boolean(acknowledgedAt),
+    acknowledged_at: acknowledgedAt ? acknowledgedAt.toISOString() : null,
+    condition_notes: open?.conditionNotes ?? null,
+    created_at: v.createdAt.toISOString(),
+    updated_at: v.updatedAt.toISOString(),
+  };
+}
+
+export type VehicleHistoryRow = {
+  id: string;
+  companyId: string;
+  vehicleId: string;
+  userId: string;
+  assignedByUserId: string | null;
+  assignedAt: Date;
+  unassignedAt: Date | null;
+  notes: string | null;
+  acknowledgedAt: Date | null;
+  conditionNotes: string | null;
+  user: VehiclePerson;
+  assignedBy: VehiclePerson | null;
+};
+
+export function vehicleAssignment(h: VehicleHistoryRow) {
+  return {
+    id: h.id,
+    company_id: h.companyId,
+    vehicle_id: h.vehicleId,
+    user_id: h.userId,
+    assigned_by_user_id: h.assignedByUserId ?? undefined,
+    assigned_at: h.assignedAt.toISOString(),
+    unassigned_at: h.unassignedAt?.toISOString(),
+    notes: h.notes ?? undefined,
+    acknowledged_at: h.acknowledgedAt ? h.acknowledgedAt.toISOString() : null,
+    condition_notes: h.conditionNotes ?? null,
+    user: vehiclePerson(h.user),
+    assigned_by: h.assignedBy ? vehiclePerson(h.assignedBy) : null,
+  };
+}
+
 type OnboardingWithUser = OnboardingRecord & {
   lastReminderAt?: Date | null;
   user?: { firstName: string; lastName: string; email: string; role: string };

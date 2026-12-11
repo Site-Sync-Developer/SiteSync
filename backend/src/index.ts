@@ -97,7 +97,7 @@ io.on('connection', (socket) => {
     if (uid === userId) socket.join(`user:${uid}`);
   });
 
-  socket.on('join-company', (companyId: string) => {
+  socket.on('join-company', (companyId: unknown) => {
     void joinCompanyIfAllowed(socket, userId, companyId).catch((err) => {
       console.error('[socket] join-company failed', err);
     });

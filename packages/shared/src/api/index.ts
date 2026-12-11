@@ -33,3 +33,4 @@ export { pushService } from './pushService';
 export { trashService } from './trashService';
 export type { TrashData, TrashProject, TrashUser } from './trashService';
 export { materialListsService } from './materialListsService';
+export { vehiclesService } from './vehiclesService';

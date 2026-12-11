@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
-import { getStoredToken } from '../utils/storage';
+import { getStoredToken, getStoredActiveCompanyId } from '../utils/storage';
 import { initSocket, disconnectSocket, setSocketCompany } from '../socket/socketClient';
 
 /**
@@ -31,21 +31,26 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
     const refreshMaterialLists = () =>
       void queryClient.invalidateQueries({ queryKey: ['material-lists'] });
+    const refreshVehicles = () => void queryClient.invalidateQueries({ queryKey: ['vehicles'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
       refreshMaterialLists();
+      refreshVehicles();
     };
 
-    getStoredToken().then((token) => {
+    getStoredToken().then(async (token) => {
       if (!mounted || !token) return;
-      if (user.company_id) setSocketCompany(user.company_id);
+      const companyId = (await getStoredActiveCompanyId()) || user.company_id;
+      if (!mounted) return;
+      if (companyId) setSocketCompany(companyId);
       const socket = initSocket(token, uid);
 
       socket.on('new-message', refreshChat);
       socket.on('new-notification', refreshNotifications);
       socket.on('material_list:created', refreshMaterialLists);
       socket.on('material_list:updated', refreshMaterialLists);
+      socket.on('vehicle:updated', refreshVehicles);
       // After a (re)connect, catch up on anything missed while offline.
       socket.on('connect', refreshAll);
 
@@ -61,6 +66,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket.off('new-notification', refreshNotifications);
         socket.off('material_list:created', refreshMaterialLists);
         socket.off('material_list:updated', refreshMaterialLists);
+        socket.off('vehicle:updated', refreshVehicles);
         socket.off('connect', refreshAll);
         sub.remove();
       };

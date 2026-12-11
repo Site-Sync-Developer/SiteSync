@@ -57,7 +57,7 @@ const linking: LinkingOptions<ReactNavigation.RootParamList> = {
 function JoinActiveCompanyRoom() {
   const { activeCompanyId } = useCompanyContext();
   useEffect(() => {
-    if (activeCompanyId) setSocketCompany(activeCompanyId);
+    setSocketCompany(activeCompanyId);
   }, [activeCompanyId]);
   return null;
 }

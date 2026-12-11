@@ -16,6 +16,7 @@ import { timesheetsService } from '@sitesync/shared';
 import type { TimeEntry } from '@sitesync/shared';
 import type { StaffDashboardSimpleRoute, StaffDashboardStackParamList } from '../../navigation/DashboardStack';
 import { openStaffDashboardRoute } from '../../navigation/openStaffDashboardRoute';
+import { AssignedVehicleCard } from '../../components/AssignedVehicleCard';
 
 type Nav = NativeStackNavigationProp<StaffDashboardStackParamList, 'DashboardHome'>;
 
@@ -164,6 +165,7 @@ export function DashboardScreen() {
             }`
           : 'Your workplace hub'}
       </Text>
+      <AssignedVehicleCard />
       {!isSupervisor ? (
         <>
           <View style={styles.row}>

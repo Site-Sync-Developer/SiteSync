@@ -9,12 +9,20 @@ function joinRooms(userId: string) {
   if (desiredCompanyId) socket?.emit('join-company', desiredCompanyId);
 }
 
-/** Join the company room so material-list events arrive after a company switch or reconnect. */
-export function setSocketCompany(companyId: string | null) {
-  desiredCompanyId = companyId;
-  if (companyId && socket?.connected) {
-    socket.emit('join-company', companyId);
+/**
+ * Join the company room that receives live material-list and vehicle events.
+ * Safe to call before the socket connects; the room is joined on connect.
+ */
+export function setSocketCompany(companyId: string | null | undefined) {
+  desiredCompanyId = companyId?.trim() || null;
+  if (desiredCompanyId && socket?.connected) {
+    socket.emit('join-company', desiredCompanyId);
   }
+}
+
+/** Alias used by the vehicle assignment screens. */
+export function joinCompanyRoom(companyId: string | null | undefined): void {
+  setSocketCompany(companyId);
 }
 
 export function initSocket(token: string, userId: string): Socket {
