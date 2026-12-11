@@ -6,6 +6,7 @@ import * as S from '../lib/serialize';
 import { validateAttendanceAtProject } from '../lib/geo';
 import { canUserWorkOnProject } from '../lib/projectAccess';
 import { geocodeWithinBudget } from '../lib/reverseGeocode';
+import { notifyTimesheetChange } from '../lib/portalWebhook';
 
 const router = Router();
 router.use(authMiddleware);
@@ -21,7 +22,12 @@ function haversineDistanceMeters(lat1: number, lon1: number, lat2: number, lon2:
   return 6371000 * c;
 }
 
-const userCompanySelect = { companyId: true } as const;
+const userCompanySelect = {
+  companyId: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+} as const;
 
 function scheduleLateAddress(
   entryId: string,
@@ -148,8 +154,12 @@ router.post('/', async (req: AuthedRequest, res) => {
       accuracyIn: accuracy != null && !Number.isNaN(accuracy) ? accuracy : null,
       distanceFromProjectInM: validation.distanceM,
     },
+    include: {
+      user: { select: { firstName: true, lastName: true, email: true, companyId: true } },
+    },
   });
   scheduleLateAddress(t.id, 'signInAddress', signInAddress, pending);
+  notifyTimesheetChange('timesheet.created', t, t.user.companyId ?? project.companyId);
   res.status(201).json(S.timeEntry(t));
 });
 
@@ -211,6 +221,11 @@ router.put('/:id', async (req: AuthedRequest, res) => {
     },
   });
   scheduleLateAddress(t.id, 'signOutAddress', signOutAddress, pending);
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...t, user: existing.user },
+    existing.user.companyId ?? project.companyId
+  );
   res.json(S.timeEntry(t));
 });
 
@@ -283,6 +298,11 @@ router.put('/:id/arrive', async (req: AuthedRequest, res) => {
     },
   });
   scheduleLateAddress(updated.id, 'arrivalAddress', arrivalAddress, pending);
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...updated, user: existing.user },
+    existing.user.companyId ?? existing.project.companyId
+  );
   res.json(S.timeEntry(updated));
 });
 
@@ -310,7 +330,7 @@ router.put('/:id/approve', async (req: AuthedRequest, res) => {
 
   const existing = await prisma.timeEntry.findUnique({
     where: { id: req.params.id },
-    include: { user: { select: userCompanySelect } },
+    include: { user: { select: userCompanySelect }, project: { select: { companyId: true } } },
   });
   if (!existing) return res.status(404).json({ error: 'Not found' });
   if (req.userRole !== 'superadmin' && existing.user.companyId !== req.companyId) {
@@ -334,6 +354,11 @@ router.put('/:id/approve', async (req: AuthedRequest, res) => {
       approvedAt: new Date(),
     },
   });
+  notifyTimesheetChange(
+    'timesheet.updated',
+    { ...updated, user: existing.user },
+    existing.user.companyId ?? existing.project.companyId
+  );
   res.json(S.timeEntry(updated));
 });
 
