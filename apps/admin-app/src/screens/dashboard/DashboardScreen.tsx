@@ -20,6 +20,9 @@ import {
   jobCompletionsService,
   materialListsService,
   vehiclesService,
+  plantLogsService,
+  plantHireUrgency,
+  isActivePlantStatus,
 } from '@sitesync/shared';
 import type { Vehicle } from '@sitesync/shared';
 import type { DashboardStackParamList } from '../../navigation/DashboardStack';
@@ -102,6 +105,10 @@ export function DashboardScreen() {
     queryKey: ['material-lists', 'submitted-count', activeCompany?.id ?? 'none'],
     queryFn: () => materialListsService.list({ status: 'submitted' }),
   });
+  const { data: plantLogs = [] } = useQuery({
+    queryKey: ['plant-logs', 'home'],
+    queryFn: () => plantLogsService.list(),
+  });
   const visibleUsers = useMemo(() => users.filter((u) => u.role !== 'superadmin'), [users]);
 
   const isSupervisor = user?.role === 'supervisor';
@@ -172,6 +179,13 @@ export function DashboardScreen() {
     () => projects.filter((p) => !p.completed && !p.archived && p.can_be_active),
     [projects]
   );
+  const scopedPlant = useMemo(() => {
+    const active = plantLogs.filter((log) => isActivePlantStatus(log.status));
+    if (!isSupervisor || !selectedProject) return active;
+    return active.filter((log) => log.project_id === selectedProject.id);
+  }, [plantLogs, isSupervisor, selectedProject]);
+  const pendingOffHire = scopedPlant.filter((log) => log.status === 'off_hire_requested').length;
+  const overduePlant = scopedPlant.filter((log) => plantHireUrgency(log) === 'overdue').length;
 
   const canManageVehicles = hasCapability(user?.role, 'manage_vehicles');
   const { data: fleet = [] } = useQuery({
@@ -187,6 +201,7 @@ export function DashboardScreen() {
       icon: keyof typeof Ionicons.glyphMap;
       route: keyof DashboardStackParamList;
       need?: Capability;
+      badge?: number;
     }[] = [
       { title: 'Vehicles', subtitle: 'Vans & responsible drivers', icon: 'car-outline', route: 'Vehicles', need: 'manage_vehicles' },
       { title: 'Governance', subtitle: 'Global platform overview', icon: 'globe-outline', route: 'Governance', need: 'cross_company' },
@@ -197,12 +212,24 @@ export function DashboardScreen() {
       { title: 'Reports', subtitle: 'Attendance summaries', icon: 'bar-chart-outline', route: 'Reports', need: 'view_reports' },
       { title: 'Invoices', subtitle: 'Xero sales invoices', icon: 'receipt-outline', route: 'Invoices', need: 'manage_invoices' },
       { title: 'Incident reports', subtitle: 'Track and resolve incidents', icon: 'warning-outline', route: 'Incidents' },
+      {
+        title: 'Plant log',
+        subtitle:
+          pendingOffHire > 0
+            ? `${pendingOffHire} off-hire to confirm`
+            : overduePlant > 0
+              ? `${overduePlant} overdue off-hire`
+              : 'Kit on the jobs',
+        icon: 'cube-outline',
+        route: 'PlantLog',
+        badge: pendingOffHire + overduePlant,
+      },
     ];
     return allMenu.filter((item) => {
       if (!item.need) return true;
       return hasCapability(user?.role, item.need);
     });
-  }, [user?.role]);
+  }, [user?.role, pendingOffHire, overduePlant]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -250,6 +277,38 @@ export function DashboardScreen() {
         <StatCard label="Jobs pending" value={pendingJobs} />
       </View>
 
+      <Text style={styles.sectionTitle}>Active plant</Text>
+      <Pressable style={styles.plantOverview} onPress={() => navigation.navigate('PlantLog')}>
+        <View style={styles.plantOverviewTop}>
+          <Text style={styles.plantOverviewTitle}>{scopedPlant.length} on site or waiting off-hire</Text>
+          {pendingOffHire > 0 ? (
+            <View style={styles.plantBadge}>
+              <Text style={styles.plantBadgeText}>{pendingOffHire} to confirm</Text>
+            </View>
+          ) : null}
+          {overduePlant > 0 ? (
+            <View style={[styles.plantBadge, styles.plantBadgeDanger]}>
+              <Text style={styles.plantBadgeText}>{overduePlant} overdue</Text>
+            </View>
+          ) : null}
+        </View>
+        {scopedPlant.length === 0 ? (
+          <Text style={styles.liveJobsEmpty}>No active plant logged.</Text>
+        ) : (
+          scopedPlant.slice(0, 4).map((log) => (
+            <Text key={log.id} style={styles.plantLine} numberOfLines={1}>
+              {log.name}
+              {log.ownership === 'hired'
+                ? ` · ${log.hire_responsible_user_name || log.responsible_user_name || 'no one'} responsible for hire`
+                : ''}
+              {log.project_name ? ` · ${log.project_name}` : ''}
+              {log.status === 'off_hire_requested' ? ' · off-hire requested' : ''}
+              {plantHireUrgency(log) === 'overdue' ? ' · overdue' : ''}
+            </Text>
+          ))
+        )}
+      </Pressable>
+
       <Text style={styles.sectionTitle}>Live Jobs</Text>
       {liveJobs.length === 0 ? (
         <Text style={styles.liveJobsEmpty}>No active jobs at the moment.</Text>
@@ -270,6 +329,16 @@ export function DashboardScreen() {
                     <Ionicons name="person-outline" size={11} color="#fff" />
                     <Text style={styles.liveJobBadgeText}>{onSite} on site</Text>
                   </View>
+                  {plantLogs.some((log) => log.project_id === p.id && isActivePlantStatus(log.status)) ? (
+                    <Pressable
+                      style={[styles.liveJobBadge, styles.liveJobPlantBadge]}
+                      onPress={() => navigation.navigate('PlantLog', { projectId: p.id })}
+                    >
+                      <Text style={styles.liveJobBadgeText}>
+                        {plantLogs.filter((log) => log.project_id === p.id && isActivePlantStatus(log.status)).length} plant
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
                 {p.address ? (
                   <View style={styles.liveJobAddressRow}>
@@ -352,6 +421,11 @@ export function DashboardScreen() {
               <View style={styles.quickIconOrb}>
                 <Ionicons name={item.icon} size={28} color="#4a026f" />
               </View>
+              {item.badge ? (
+                <View style={styles.quickBadge}>
+                  <Text style={styles.quickBadgeText}>{item.badge > 99 ? '99+' : item.badge}</Text>
+                </View>
+              ) : null}
               <Text style={styles.quickCardTitle} numberOfLines={2}>
                 {item.title}
               </Text>
@@ -469,12 +543,48 @@ const styles = StyleSheet.create({
   },
   quickCardPressed: { opacity: 0.92, transform: [{ scale: 0.98 }] },
   quickCardGradient: {
+    position: 'relative',
     paddingHorizontal: 12,
     paddingTop: 16,
     paddingBottom: 14,
     minHeight: 148,
     alignItems: 'center',
   },
+  quickBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#b71c1c',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 5,
+  },
+  quickBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  plantOverview: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e8e0f0',
+    padding: 12,
+    marginBottom: 24,
+  },
+  plantOverviewTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 },
+  plantOverviewTitle: { fontSize: 14, fontWeight: '700', color: '#3d0a5c', marginRight: 8 },
+  plantBadge: {
+    backgroundColor: '#6a1b9a',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginRight: 6,
+    marginBottom: 4,
+  },
+  plantBadgeDanger: { backgroundColor: '#b71c1c' },
+  plantBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  plantLine: { fontSize: 13, color: '#5c5168', marginTop: 4 },
+  liveJobPlantBadge: { backgroundColor: '#6a1b9a', marginLeft: 6 },
   quickIconOrb: {
     width: 56,
     height: 56,

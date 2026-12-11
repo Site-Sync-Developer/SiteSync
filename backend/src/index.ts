@@ -7,13 +7,14 @@ process.on('unhandledRejection', (reason) => {
 process.on('uncaughtException', (err) => {
   console.error('Uncaught exception (recovered):', err.message);
 });
-import { Server } from 'socket.io';
+import { Server, type Socket } from 'socket.io';
 import { createApp } from './app';
 import { corsOrigin } from './corsConfig';
 import { verifyToken } from './middleware/auth';
 import { prisma } from './db';
 import { startXeroTokenRefreshJob } from './jobs/xeroTokenRefreshJob';
 import { startOnboardingReminderJob } from './jobs/onboardingReminderJob';
+import { startPlantFridayOffHireReminder } from './jobs/plantFridayOffHireReminder';
 
 const REQUESTED_PORT = Number(process.env.PORT) || 3001;
 const AUTO_FALLBACK_ENABLED = (process.env.PORT_AUTO_FALLBACK ?? 'true') !== 'false';
@@ -46,12 +47,12 @@ async function joinCompanyRooms(socket: { join: (room: string) => void }, userId
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
-      role: true,
+      isActive: true,
       companyId: true,
       memberships: { select: { companyId: true } },
     },
   });
-  if (!user) return;
+  if (!user?.isActive) return;
   const ids = new Set<string>();
   if (user.companyId) ids.add(user.companyId);
   for (const membership of user.memberships) ids.add(membership.companyId);
@@ -67,9 +68,9 @@ async function joinCompanyIfAllowed(
   const id = companyId.trim();
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, companyId: true },
+    select: { isActive: true, role: true, companyId: true },
   });
-  if (!user) return;
+  if (!user?.isActive) return;
   if (user.role === 'superadmin') {
     const company = await prisma.company.findUnique({ where: { id }, select: { id: true } });
     if (company) socket.join(`company:${id}`);
@@ -155,6 +156,7 @@ function startServer(port: number, attemptsLeft: number) {
     );
     startXeroTokenRefreshJob();
     startOnboardingReminderJob(prisma, io);
+    startPlantFridayOffHireReminder(prisma, io);
   });
 }
 

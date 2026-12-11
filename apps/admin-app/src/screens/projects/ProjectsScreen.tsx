@@ -16,12 +16,14 @@ const ProjectItem = React.memo(function ProjectItem({
   onDelete,
   onArchive,
   onMaterials,
+  onPlant,
 }: {
   item: Project;
   onEdit: (item: Project) => void;
   onDelete: (item: Project) => void;
   onArchive: (item: Project) => void;
   onMaterials: (item: Project) => void;
+  onPlant: (item: Project) => void;
 }) {
   return (
     <View style={styles.item}>
@@ -46,6 +48,9 @@ const ProjectItem = React.memo(function ProjectItem({
       <View style={styles.row}>
         <TouchableOpacity style={styles.actionBtn} onPress={() => onMaterials(item)}>
           <Text style={styles.actionText}>Materials</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onPlant(item)}>
+          <Text style={styles.actionText}>Plant log</Text>
         </TouchableOpacity>
         {item.completed ? (
           <TouchableOpacity style={styles.actionBtn} onPress={() => onArchive(item)}>
@@ -99,6 +104,13 @@ export function ProjectsScreen() {
     [navigation]
   );
 
+  const onPlant = useCallback(
+    (item: Project) => {
+      navigation.navigate('PlantLog', { projectId: item.id });
+    },
+    [navigation]
+  );
+
   const onArchive = useCallback(
     (item: Project) => {
       archiveMutation.mutate({ id: item.id, archived: !item.archived });
@@ -141,9 +153,10 @@ export function ProjectsScreen() {
         onDelete={onDelete}
         onArchive={onArchive}
         onMaterials={onMaterials}
+        onPlant={onPlant}
       />
     ),
-    [onEdit, onDelete, onArchive, onMaterials]
+    [onEdit, onDelete, onArchive, onMaterials, onPlant]
   );
 
   if (isLoading) return <View style={styles.centered}><Text>Loading...</Text></View>;

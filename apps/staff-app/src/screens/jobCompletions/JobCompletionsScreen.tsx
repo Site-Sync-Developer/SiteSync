@@ -111,6 +111,12 @@ export function JobCompletionsScreen() {
             >
               <Text style={styles.materialLink}>Material list</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.approveBtn}
+              onPress={() => navigation.navigate('PlantLog', { projectId: p.id })}
+            >
+              <Text style={styles.approveBtnText}>Plant log</Text>
+            </TouchableOpacity>
             {p.completed ? (
               <TouchableOpacity
                 style={[styles.approveBtn, archiveMutation.isPending && styles.buttonDisabled]}

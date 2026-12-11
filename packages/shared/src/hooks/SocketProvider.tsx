@@ -32,11 +32,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const refreshMaterialLists = () =>
       void queryClient.invalidateQueries({ queryKey: ['material-lists'] });
     const refreshVehicles = () => void queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+    const refreshPlantLogs = () => void queryClient.invalidateQueries({ queryKey: ['plant-logs'] });
     const refreshAll = () => {
       refreshChat();
       refreshNotifications();
       refreshMaterialLists();
       refreshVehicles();
+      refreshPlantLogs();
     };
 
     getStoredToken().then(async (token) => {
@@ -51,6 +53,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socket.on('material_list:created', refreshMaterialLists);
       socket.on('material_list:updated', refreshMaterialLists);
       socket.on('vehicle:updated', refreshVehicles);
+      socket.on('plant_log:updated', refreshPlantLogs);
       // After a (re)connect, catch up on anything missed while offline.
       socket.on('connect', refreshAll);
 
@@ -67,6 +70,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket.off('material_list:created', refreshMaterialLists);
         socket.off('material_list:updated', refreshMaterialLists);
         socket.off('vehicle:updated', refreshVehicles);
+        socket.off('plant_log:updated', refreshPlantLogs);
         socket.off('connect', refreshAll);
         sub.remove();
       };
@@ -77,7 +81,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       detach?.();
       disconnectSocket();
     };
-  }, [isAuthenticated, user?.id, queryClient]);
+  }, [isAuthenticated, user?.id, user?.company_id, queryClient]);
 
   return <>{children}</>;
 }

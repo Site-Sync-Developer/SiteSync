@@ -11,6 +11,7 @@ import { FireRollScreen } from '../screens/compliance/FireRollScreen';
 import { JobCompletionsScreen } from '../screens/jobCompletions/JobCompletionsScreen';
 import { JobCompletionSubmitScreen } from '../screens/jobCompletions/JobCompletionSubmitScreen';
 import { IncidentsScreen } from '../screens/incidents/IncidentsScreen';
+import { PlantLogScreen } from '../screens/plant/PlantLogScreen';
 import { TimesheetExportScreen } from '../screens/exports/TimesheetExportScreen';
 import { FuelStationsScreen } from '../screens/fuelStations/FuelStationsScreen';
 import { MaterialListsScreen } from '../screens/materialLists/MaterialListsScreen';
@@ -33,6 +34,7 @@ export type StaffDashboardStackParamList = {
   Incidents: undefined;
   TimesheetExport: undefined;
   FuelStations: undefined;
+  PlantLog: { projectId?: string } | undefined;
 };
 
 /** Dashboard screens that can be opened without route params. */
@@ -75,6 +77,7 @@ export function DashboardStack() {
       />
       <Stack.Screen name="JobCompletionSubmit" component={JobCompletionSubmitScreen} options={{ title: 'Submit job completion' }} />
       <Stack.Screen name="Incidents" component={IncidentsScreen} options={{ title: 'Incidents' }} />
+      <Stack.Screen name="PlantLog" component={PlantLogScreen} options={{ title: 'Plant log' }} />
       <Stack.Screen name="TimesheetExport" component={TimesheetExportScreen} options={{ title: 'Export timesheets' }} />
       <Stack.Screen name="FuelStations" component={FuelStationsScreen} options={{ title: 'Fuel stations' }} />
     </Stack.Navigator>

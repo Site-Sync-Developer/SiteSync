@@ -12,6 +12,7 @@ import type {
   OnboardingRecord,
   MaterialList,
   MaterialListItem,
+  PlantLog,
 } from '@prisma/client';
 
 /** iOS (ATS) refuses http:// images; upgrade any non-local http URL to https. */
@@ -441,4 +442,44 @@ export function onboardingRecord(o: OnboardingWithUser) {
     };
   }
   return base;
+}
+
+type PlantLogWithRefs = PlantLog & {
+  project?: { name: string; jobNumber: string | null } | null;
+  responsibleUser?: { firstName: string; lastName: string } | null;
+};
+
+export function plantLog(p: PlantLogWithRefs) {
+  const responsibleName = p.responsibleUser
+    ? `${p.responsibleUser.firstName} ${p.responsibleUser.lastName}`.trim()
+    : undefined;
+  return {
+    id: p.id,
+    company_id: p.companyId,
+    project_id: p.projectId,
+    project_name: p.project?.name,
+    job_number: p.project?.jobNumber ?? undefined,
+    logged_by_user_id: p.loggedByUserId,
+    responsible_user_id: p.responsibleUserId ?? undefined,
+    responsible_user_name: responsibleName || undefined,
+    hire_responsible_user_id: p.ownership === 'hired' ? p.responsibleUserId ?? undefined : undefined,
+    hire_responsible_user_name: p.ownership === 'hired' ? responsibleName || undefined : undefined,
+    name: p.name,
+    category: p.category ?? undefined,
+    ownership: p.ownership,
+    asset_tag_or_serial: p.assetTagOrSerial ?? undefined,
+    quantity: p.quantity,
+    supplier_name: p.supplierName ?? undefined,
+    hire_reference: p.hireReference ?? undefined,
+    daily_rate: p.dailyRate ?? undefined,
+    on_site_at: p.onSiteAt.toISOString(),
+    expected_off_hire_at: p.expectedOffHireAt?.toISOString(),
+    off_hire_requested_at: p.offHireRequestedAt?.toISOString(),
+    off_hired_at: p.offHiredAt?.toISOString(),
+    off_hire_reference: p.offHireReference ?? undefined,
+    status: p.status,
+    notes: p.notes ?? undefined,
+    created_at: p.createdAt.toISOString(),
+    updated_at: p.updatedAt.toISOString(),
+  };
 }

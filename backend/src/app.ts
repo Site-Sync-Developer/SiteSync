@@ -25,6 +25,7 @@ import placesRoutes from './routes/places';
 import trashRoutes from './routes/trash';
 import materialListsRoutes from './routes/materialLists';
 import vehiclesRoutes from './routes/vehicles';
+import plantLogsRoutes from './routes/plantLogs';
 
 export function createApp() {
   const app = express();
@@ -81,6 +82,7 @@ export function createApp() {
   app.use('/api/trash', trashRoutes);
   app.use('/api/material-lists', materialListsRoutes);
   app.use('/api/vehicles', vehiclesRoutes);
+  app.use('/api/plant-logs', plantLogsRoutes);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
