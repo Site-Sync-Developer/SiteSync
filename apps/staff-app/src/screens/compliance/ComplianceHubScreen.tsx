@@ -17,6 +17,12 @@ const items: {
   roles?: Array<'admin' | 'supervisor'>;
 }[] = [
   {
+    title: 'CSCS training',
+    subtitle: 'HS&E study guides, quizzes and a timed mock',
+    icon: 'school-outline',
+    route: 'CscsTraining',
+  },
+  {
     title: 'Fit to work',
     subtitle: 'Daily declaration before sign-in',
     icon: 'heart-outline',

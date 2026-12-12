@@ -20,6 +20,7 @@ import { ProjectWorksScreen } from '../screens/works/ProjectWorksScreen';
 import { MyTicketsScreen } from '../screens/tickets/MyTicketsScreen';
 import { SnagsScreen } from '../screens/snags/SnagsScreen';
 import { NotificationBell } from '../components/NotificationBell';
+import { CscsTrainingStack } from './CscsTrainingStack';
 
 export type StaffDashboardStackParamList = {
   DashboardHome: undefined;
@@ -41,6 +42,7 @@ export type StaffDashboardStackParamList = {
   Snags: { projectId?: string } | undefined;
   ProjectWorks: { projectId: string; projectName?: string };
   MyTickets: undefined;
+  CscsTraining: undefined;
 };
 
 /** Dashboard screens that can be opened without route params. */
@@ -89,6 +91,7 @@ export function DashboardStack() {
       <Stack.Screen name="FuelStations" component={FuelStationsScreen} options={{ title: 'Fuel stations' }} />
       <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />
       <Stack.Screen name="MyTickets" component={MyTicketsScreen} options={{ title: 'My Tickets & Licences' }} />
+      <Stack.Screen name="CscsTraining" component={CscsTrainingStack} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
 }

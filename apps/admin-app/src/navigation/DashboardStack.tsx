@@ -14,6 +14,7 @@ import { GovernanceScreen } from '../screens/dashboard/GovernanceScreen';
 import { PlantLogScreen } from '../screens/plant/PlantLogScreen';
 import { ProjectWorksScreen } from '../screens/works/ProjectWorksScreen';
 import { TicketsScreen } from '../screens/tickets/TicketsScreen';
+import { CscsTrainingScreen } from '../screens/cscs/CscsTrainingScreen';
 import { NotificationBell } from '../components/NotificationBell';
 import { CompanySwitcher } from '../components/CompanySwitcher';
 import { VehiclesScreen } from '../screens/vehicles/VehiclesScreen';
@@ -37,6 +38,7 @@ export type DashboardStackParamList = {
   Snags: { projectId?: string } | undefined;
   ProjectWorks: { projectId: string; projectName?: string };
   Tickets: undefined;
+  CscsTraining: undefined;
 };
 
 const Stack = createNativeStackNavigator<DashboardStackParamList>();
@@ -72,6 +74,7 @@ export function DashboardStack() {
       <Stack.Screen name="FleetLive" component={FleetLiveScreen} options={{ title: 'Live tracking & fuel' }} />
       <Stack.Screen name="ProjectWorks" component={ProjectWorksScreen} options={{ title: 'Works to be carried out' }} />
       <Stack.Screen name="Tickets" component={TicketsScreen} options={{ title: 'Tickets & Compliance' }} />
+      <Stack.Screen name="CscsTraining" component={CscsTrainingScreen} options={{ title: 'CSCS training' }} />
     </Stack.Navigator>
   );
 }

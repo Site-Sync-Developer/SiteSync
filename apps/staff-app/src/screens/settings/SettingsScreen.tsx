@@ -21,6 +21,12 @@ export function SettingsScreen() {
       />
       <TouchableOpacity
         style={styles.linkButton}
+        onPress={() => navigation.navigate('CscsTraining' as never)}
+      >
+        <Text style={styles.linkText}>CSCS training & revision</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.linkButton}
         onPress={() => navigation.navigate('Onboarding' as never)}
       >
         <Text style={styles.linkText}>Onboarding</Text>

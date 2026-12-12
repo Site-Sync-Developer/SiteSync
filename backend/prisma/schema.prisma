@@ -88,6 +88,7 @@ model Company {
   projectRams       ProjectRams[]
   ramsSignOffs      RamsSignOff[]
   staffTickets      StaffTicket[]
+  trainingAttempts  TrainingAttempt[]
   snags             Snag[]
   vehicleLocationPings VehicleLocationPing[]
   fuelTransactions     FuelTransaction[]
@@ -142,6 +143,7 @@ model User {
   uploadedProjectRams    ProjectRams[] @relation("RamsUploadedBy")
   ramsSignOffs           RamsSignOff[]
   staffTickets           StaffTicket[]
+  trainingAttempts       TrainingAttempt[]
   snagsRaised            Snag[] @relation("SnagRaisedBy")
   snagsAssigned          Snag[] @relation("SnagAssignedTo")
   snagsFixed             Snag[] @relation("SnagFixedBy")
@@ -508,6 +510,33 @@ model StaffTicket {
 
   @@index([companyId, expiresAt])
   @@map("StaffTicket")
+}
+
+enum TrainingAttemptMode {
+  TOPIC_QUIZ
+  MOCK_EXAM
+}
+
+/// One staff CSCS HS&E revision attempt. The question bank lives in code; this row stores the score.
+model TrainingAttempt {
+  id              String              @id @default(uuid())
+  companyId       String              @map("company_id")
+  company         Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId          String              @map("user_id")
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode            TrainingAttemptMode
+  topicId         String?             @map("topic_id")
+  totalQuestions  Int                 @map("total_questions")
+  correctCount    Int                 @map("correct_count")
+  scorePercent    Int                 @map("score_percent")
+  passed          Boolean
+  durationSeconds Int?                @map("duration_seconds")
+  topicBreakdown  Json                @map("topic_breakdown")
+  createdAt       DateTime            @default(now()) @map("created_at")
+
+  @@index([companyId, userId, createdAt])
+  @@index([companyId, createdAt])
+  @@map("training_attempts")
 }
 
 model CompanyInvitation {

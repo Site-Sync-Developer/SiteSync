@@ -25,6 +25,7 @@ import {
   isActivePlantStatus,
   variationsService,
   ticketsService,
+  trainingService,
   snagsService,
   snagOutstandingCount,
 } from '@sitesync/shared';
@@ -134,6 +135,13 @@ export function DashboardScreen() {
   });
   const openSnags = snagOutstandingCount(snagList?.summary ?? { open: 0, inProgress: 0 });
   const ticketsNeedingAttention = tickets.filter((t) => t.status !== 'valid').length;
+  const canReviewTraining = user?.role === 'admin' || user?.role === 'supervisor' || user?.role === 'superadmin';
+  const { data: trainingTeam } = useQuery({
+    queryKey: ['training', 'team'],
+    queryFn: () => trainingService.team(),
+    enabled: canReviewTraining,
+  });
+  const readyToBook = trainingTeam?.summary.ready_to_book_count ?? 0;
   const visibleUsers = useMemo(() => users.filter((u) => u.role !== 'superadmin'), [users]);
 
   const isSupervisor = user?.role === 'supervisor';
@@ -273,12 +281,19 @@ export function DashboardScreen() {
         route: 'Tickets',
         badge: ticketsNeedingAttention,
       },
+      {
+        title: 'CSCS training',
+        subtitle: readyToBook > 0 ? `${readyToBook} ready to book the test` : 'Revision progress and readiness',
+        icon: 'school-outline',
+        route: 'CscsTraining',
+        badge: readyToBook,
+      },
     ];
     return allMenu.filter((item) => {
       if (!item.need) return true;
       return hasCapability(user?.role, item.need);
     });
-  }, [user?.role, pendingOffHire, overduePlant, ticketsNeedingAttention, openSnags]);
+  }, [user?.role, pendingOffHire, overduePlant, ticketsNeedingAttention, openSnags, readyToBook]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>

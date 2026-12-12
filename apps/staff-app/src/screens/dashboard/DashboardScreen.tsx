@@ -154,6 +154,12 @@ export function DashboardScreen() {
       route: 'ToolboxTalk',
     },
     {
+      title: 'CSCS training',
+      subtitle: 'HS&E revision and mock exam',
+      icon: 'school-outline',
+      route: 'CscsTraining',
+    },
+    {
       title: isSupervisor ? 'Review jobs' : 'Job completions',
       subtitle: isSupervisor ? 'Approve pending submissions' : 'Submit work done',
       icon: 'construct-outline',

@@ -43,3 +43,4 @@ export { snagsService } from './snagsService';
 export type { SnagListParams } from './snagsService';
 export { ramsService } from './ramsService';
 export { ticketsService } from './ticketsService';
+export { trainingService } from './trainingService';
