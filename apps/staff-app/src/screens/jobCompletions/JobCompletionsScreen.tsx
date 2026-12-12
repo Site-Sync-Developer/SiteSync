@@ -121,6 +121,12 @@ export function JobCompletionsScreen() {
               <Text style={styles.approveBtnText}>Plant log</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              style={styles.approveBtn}
+              onPress={() => navigation.navigate('Snags', { projectId: p.id })}
+            >
+              <Text style={styles.approveBtnText}>Snags</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
               style={styles.variationBtn}
               onPress={() =>
                 navigation.getParent()?.navigate('Variations', {

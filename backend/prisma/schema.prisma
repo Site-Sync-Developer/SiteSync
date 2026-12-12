@@ -88,6 +88,7 @@ model Company {
   projectRams       ProjectRams[]
   ramsSignOffs      RamsSignOff[]
   staffTickets      StaffTicket[]
+  snags             Snag[]
 }
 
 model User {
@@ -138,6 +139,10 @@ model User {
   uploadedProjectRams    ProjectRams[] @relation("RamsUploadedBy")
   ramsSignOffs           RamsSignOff[]
   staffTickets           StaffTicket[]
+  snagsRaised            Snag[] @relation("SnagRaisedBy")
+  snagsAssigned          Snag[] @relation("SnagAssignedTo")
+  snagsFixed             Snag[] @relation("SnagFixedBy")
+  snagsSignedOff         Snag[] @relation("SnagSignedOffBy")
 
   @@index([companyId])
   @@index([companyId, deletedAt])
@@ -204,6 +209,7 @@ model Project {
   plantLogs       PlantLog[]
   projectRams     ProjectRams[]
   ramsSignOffs    RamsSignOff[]
+  snags           Snag[]
 
   @@unique([companyId, jobNumber])
   @@index([companyId, deletedAt])
@@ -726,4 +732,55 @@ model XeroAuditLog {
   @@index([companyId])
   @@index([createdAt])
   @@map("xero_audit_logs")
+}
+
+enum SnagStatus {
+  open
+  in_progress
+  fixed
+  signed_off
+}
+
+enum SnagPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+/// Defect raised against a job, photographed before and after, then signed off by the office.
+model Snag {
+  id             String       @id @default(uuid())
+  companyId      String       @map("company_id")
+  company        Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId      String       @map("project_id")
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title          String
+  description    String?      @db.Text
+  location       String?
+  priority       SnagPriority @default(medium)
+  status         SnagStatus   @default(open)
+  /// Primary before photo. Also stored as the first entry of photoUrls when both are set.
+  beforePhotoUrl String?      @map("before_photo_url")
+  /// Before photos. Remedial evidence is afterPhotoUrl.
+  photoUrls      String[]     @default([]) @map("photo_urls")
+  afterPhotoUrl  String?      @map("after_photo_url")
+  raisedById     String       @map("raised_by_id")
+  raisedBy       User         @relation("SnagRaisedBy", fields: [raisedById], references: [id], onDelete: Cascade)
+  assignedToId   String?      @map("assigned_to_id")
+  assignedTo     User?        @relation("SnagAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  dueDate        DateTime?    @map("due_date")
+  fixedAt        DateTime?    @map("fixed_at")
+  fixedById      String?      @map("fixed_by_id")
+  fixedBy        User?        @relation("SnagFixedBy", fields: [fixedById], references: [id], onDelete: SetNull)
+  fixNotes       String?      @map("fix_notes") @db.Text
+  signedOffAt    DateTime?    @map("signed_off_at")
+  signedOffById  String?      @map("signed_off_by_id")
+  signedOffBy    User?        @relation("SnagSignedOffBy", fields: [signedOffById], references: [id], onDelete: SetNull)
+  signOffNotes   String?      @map("sign_off_notes") @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([companyId, projectId, status])
+  @@map("snags")
 }

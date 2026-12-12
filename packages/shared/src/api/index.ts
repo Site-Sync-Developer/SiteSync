@@ -38,5 +38,7 @@ export { materialListsService } from './materialListsService';
 export { vehiclesService } from './vehiclesService';
 export { plantLogsService } from './plantLogsService';
 export type { PlantLogListParams, PlantLogWrite } from './plantLogsService';
+export { snagsService } from './snagsService';
+export type { SnagListParams } from './snagsService';
 export { ramsService } from './ramsService';
 export { ticketsService } from './ticketsService';

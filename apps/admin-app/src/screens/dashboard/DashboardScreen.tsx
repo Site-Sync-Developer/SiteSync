@@ -25,6 +25,8 @@ import {
   isActivePlantStatus,
   variationsService,
   ticketsService,
+  snagsService,
+  snagOutstandingCount,
 } from '@sitesync/shared';
 import type { Vehicle } from '@sitesync/shared';
 import type { DashboardStackParamList } from '../../navigation/DashboardStack';
@@ -126,6 +128,11 @@ export function DashboardScreen() {
     queryKey: ['tickets'],
     queryFn: () => ticketsService.list(),
   });
+  const { data: snagList } = useQuery({
+    queryKey: ['snags', 'home', activeCompanyId],
+    queryFn: () => snagsService.list(),
+  });
+  const openSnags = snagOutstandingCount(snagList?.summary ?? { open: 0, inProgress: 0 });
   const ticketsNeedingAttention = tickets.filter((t) => t.status !== 'valid').length;
   const visibleUsers = useMemo(() => users.filter((u) => u.role !== 'superadmin'), [users]);
 
@@ -252,6 +259,13 @@ export function DashboardScreen() {
         badge: pendingOffHire + overduePlant,
       },
       {
+        title: 'Snags',
+        subtitle: openSnags > 0 ? `${openSnags} still open` : 'Defects, fixes and sign-off',
+        icon: 'alert-circle-outline',
+        route: 'Snags',
+        badge: openSnags,
+      },
+      {
         title: 'Tickets & Compliance',
         subtitle: 'CSCS, CPCS, licences',
         icon: 'card-outline',
@@ -263,7 +277,7 @@ export function DashboardScreen() {
       if (!item.need) return true;
       return hasCapability(user?.role, item.need);
     });
-  }, [user?.role, pendingOffHire, overduePlant, ticketsNeedingAttention]);
+  }, [user?.role, pendingOffHire, overduePlant, ticketsNeedingAttention, openSnags]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -369,6 +383,27 @@ export function DashboardScreen() {
         </Text>
         <Text style={styles.variationLink}>Open Variations</Text>
       </Pressable>
+      <Pressable
+        style={({ pressed }) => [styles.variationCard, pressed && styles.liveJobCardPressed]}
+        onPress={() => navigation.navigate('Snags')}
+      >
+        <View style={styles.liveJobRow}>
+          <Ionicons name="alert-circle-outline" size={20} color="#4a026f" style={styles.liveJobIcon} />
+          <Text style={styles.variationTitle}>Snags</Text>
+          {openSnags > 0 ? (
+            <View style={styles.liveJobBadge}>
+              <Text style={styles.liveJobBadgeText}>{openSnags} open</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={styles.variationBody}>
+          {openSnags === 0
+            ? 'No open defects. Fixed snags can be signed off from the list.'
+            : `${openSnags} snag${openSnags === 1 ? '' : 's'} still open across the jobs.`}
+          {(snagList?.summary.fixed ?? 0) > 0 ? ` ${snagList?.summary.fixed} waiting to be signed off.` : ''}
+        </Text>
+        <Text style={styles.variationLink}>Open Snags</Text>
+      </Pressable>
 
       <Text style={styles.sectionTitle}>Live Jobs</Text>
       {liveJobs.length === 0 ? (
@@ -400,6 +435,21 @@ export function DashboardScreen() {
                       </Text>
                     </Pressable>
                   ) : null}
+                  {(() => {
+                    const openOnJob = (snagList?.snags ?? []).filter(
+                      (snag) =>
+                        snag.project_id === p.id && (snag.status === 'open' || snag.status === 'in_progress')
+                    ).length;
+                    if (openOnJob === 0) return null;
+                    return (
+                      <Pressable
+                        style={styles.liveJobBadge}
+                        onPress={() => navigation.navigate('Snags', { projectId: p.id })}
+                      >
+                        <Text style={styles.liveJobBadgeText}>{openOnJob} snags</Text>
+                      </Pressable>
+                    );
+                  })()}
                 </View>
                 {p.address ? (
                   <View style={styles.liveJobAddressRow}>

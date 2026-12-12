@@ -15,6 +15,7 @@ import type {
   PlantLog,
   Variation,
   ProjectWorkItem,
+  Snag,
 } from '@prisma/client';
 
 /** iOS (ATS) refuses http:// images; upgrade any non-local http URL to https. */
@@ -542,5 +543,76 @@ export function plantLog(p: PlantLogWithRefs) {
     notes: p.notes ?? undefined,
     created_at: p.createdAt.toISOString(),
     updated_at: p.updatedAt.toISOString(),
+  };
+}
+
+type SnagPerson = { id: string; firstName: string; lastName: string };
+
+function snagPerson(user: SnagPerson | null | undefined) {
+  if (!user) return undefined;
+  const name = `${user.firstName} ${user.lastName}`.trim();
+  return {
+    id: user.id,
+    first_name: user.firstName,
+    last_name: user.lastName,
+    name: name || undefined,
+  };
+}
+
+export type SnagWithRefs = Snag & {
+  project?: { id: string; name: string; jobNumber: string | null; address: string | null } | null;
+  raisedBy?: SnagPerson | null;
+  assignedTo?: SnagPerson | null;
+  fixedBy?: SnagPerson | null;
+  signedOffBy?: SnagPerson | null;
+};
+
+export function snag(row: SnagWithRefs) {
+  const raised = snagPerson(row.raisedBy);
+  const assigned = snagPerson(row.assignedTo);
+  const fixed = snagPerson(row.fixedBy);
+  const signed = snagPerson(row.signedOffBy);
+  const photoUrls = (row.photoUrls ?? []).map((url) => secureUrl(url) ?? url);
+  return {
+    id: row.id,
+    company_id: row.companyId,
+    project_id: row.projectId,
+    project: row.project
+      ? {
+          id: row.project.id,
+          name: row.project.name,
+          job_number: row.project.jobNumber ?? undefined,
+          address: row.project.address ?? undefined,
+        }
+      : undefined,
+    project_name: row.project?.name,
+    job_number: row.project?.jobNumber ?? undefined,
+    title: row.title,
+    description: row.description ?? undefined,
+    location: row.location ?? undefined,
+    priority: row.priority,
+    status: row.status,
+    before_photo_url: secureUrl(row.beforePhotoUrl),
+    photo_urls: photoUrls,
+    after_photo_url: secureUrl(row.afterPhotoUrl),
+    raised_by_id: row.raisedById,
+    raised_by: raised,
+    raised_by_name: raised?.name,
+    assigned_to_id: row.assignedToId ?? undefined,
+    assigned_to: assigned,
+    assigned_to_name: assigned?.name,
+    due_date: row.dueDate?.toISOString(),
+    fixed_at: row.fixedAt?.toISOString(),
+    fixed_by_id: row.fixedById ?? undefined,
+    fixed_by: fixed,
+    fixed_by_name: fixed?.name,
+    fix_notes: row.fixNotes ?? undefined,
+    signed_off_at: row.signedOffAt?.toISOString(),
+    signed_off_by_id: row.signedOffById ?? undefined,
+    signed_off_by: signed,
+    signed_off_by_name: signed?.name,
+    sign_off_notes: row.signOffNotes ?? undefined,
+    created_at: row.createdAt.toISOString(),
+    updated_at: row.updatedAt.toISOString(),
   };
 }
