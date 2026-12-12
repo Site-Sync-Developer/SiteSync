@@ -37,6 +37,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const refreshMaterialLists = () =>
       void queryClient.invalidateQueries({ queryKey: ['material-lists'] });
     const refreshVehicles = () => void queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+    const refreshFleet = () => {
+      void queryClient.invalidateQueries({ queryKey: ['fleet-tracking'] });
+      void queryClient.invalidateQueries({ queryKey: ['fleet-fuel'] });
+      void queryClient.invalidateQueries({ queryKey: ['fleet-integrations'] });
+      refreshVehicles();
+    };
     const refreshPlantLogs = () => void queryClient.invalidateQueries({ queryKey: ['plant-logs'] });
     const refreshVariations = () => void queryClient.invalidateQueries({ queryKey: ['variations'] });
     const refreshWorks = () => void queryClient.invalidateQueries({ queryKey: ['project-works'] });
@@ -49,7 +55,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       refreshChat();
       refreshNotifications();
       refreshMaterialLists();
-      refreshVehicles();
+      refreshFleet();
       refreshPlantLogs();
       refreshVariations();
       refreshWorks();
@@ -73,6 +79,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socket.on('material_list:created', refreshMaterialLists);
       socket.on('material_list:updated', refreshMaterialLists);
       socket.on('vehicle:updated', refreshVehicles);
+      socket.on('fleet:location_updated', refreshFleet);
       socket.on('plant_log:updated', refreshPlantLogs);
       socket.on('variation:created', refreshVariations);
       socket.on('variation:updated', refreshVariations);
@@ -100,6 +107,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket.off('material_list:created', refreshMaterialLists);
         socket.off('material_list:updated', refreshMaterialLists);
         socket.off('vehicle:updated', refreshVehicles);
+        socket.off('fleet:location_updated', refreshFleet);
         socket.off('plant_log:updated', refreshPlantLogs);
         socket.off('variation:created', refreshVariations);
         socket.off('variation:updated', refreshVariations);

@@ -1,4 +1,5 @@
 import axiosInstance from './axiosInstance';
+import type { BulkVehicleImportResult, BulkVehicleInput } from '../models/fleet';
 import type { Vehicle, VehicleAssignment, VehicleWritePayload } from '../models/vehicle';
 
 export const vehiclesService = {
@@ -36,6 +37,11 @@ export const vehiclesService = {
 
   async deactivate(id: string): Promise<Vehicle> {
     const { data } = await axiosInstance.delete<Vehicle>(`/vehicles/${id}`);
+    return data;
+  },
+
+  async bulkImport(vehicles: BulkVehicleInput[]): Promise<BulkVehicleImportResult> {
+    const { data } = await axiosInstance.post<BulkVehicleImportResult>('/vehicles/bulk-import', vehicles);
     return data;
   },
 };

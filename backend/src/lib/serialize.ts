@@ -17,6 +17,7 @@ import type {
   ProjectWorkItem,
   Snag,
 } from '@prisma/client';
+import { maskFuelCard } from '../services/fleetFuel/card';
 
 /** iOS (ATS) refuses http:// images; upgrade any non-local http URL to https. */
 function secureUrl(url: string | null | undefined): string | undefined {
@@ -397,7 +398,17 @@ export type VehicleRow = {
   model: string | null;
   nickname: string | null;
   fuelCardNumber: string | null;
+  fuelCardProvider?: string | null;
   trackerId: string | null;
+  trackerProvider?: string | null;
+  trackerDeviceId?: string | null;
+  lastLatitude?: number | null;
+  lastLongitude?: number | null;
+  lastSpeedMph?: number | null;
+  lastHeading?: number | null;
+  lastLocationAt?: Date | null;
+  lastLocationLabel?: string | null;
+  ignitionOn?: boolean | null;
   notes: string | null;
   isActive: boolean;
   assignedUserId: string | null;
@@ -429,8 +440,18 @@ export function vehicle(v: VehicleRow) {
     make: v.make ?? undefined,
     model: v.model ?? undefined,
     nickname: v.nickname ?? undefined,
-    fuel_card_number: v.fuelCardNumber ?? undefined,
+    fuel_card_number: v.fuelCardNumber ? maskFuelCard(v.fuelCardNumber) : undefined,
+    fuel_card_provider: v.fuelCardProvider ?? undefined,
     tracker_id: v.trackerId ?? undefined,
+    tracker_provider: v.trackerProvider ?? 'none',
+    tracker_device_id: v.trackerDeviceId ?? undefined,
+    last_latitude: v.lastLatitude ?? undefined,
+    last_longitude: v.lastLongitude ?? undefined,
+    last_speed_mph: v.lastSpeedMph ?? undefined,
+    last_heading: v.lastHeading ?? undefined,
+    last_location_at: v.lastLocationAt?.toISOString(),
+    last_location_label: v.lastLocationLabel ?? undefined,
+    ignition_on: v.ignitionOn ?? undefined,
     notes: v.notes ?? undefined,
     is_active: v.isActive,
     assigned_user_id: v.assignedUserId ?? undefined,

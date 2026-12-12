@@ -36,6 +36,7 @@ export { trashService } from './trashService';
 export type { TrashData, TrashProject, TrashUser } from './trashService';
 export { materialListsService } from './materialListsService';
 export { vehiclesService } from './vehiclesService';
+export { fleetService } from './fleetService';
 export { plantLogsService } from './plantLogsService';
 export type { PlantLogListParams, PlantLogWrite } from './plantLogsService';
 export { snagsService } from './snagsService';

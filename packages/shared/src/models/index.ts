@@ -16,5 +16,6 @@ export * from './ticket';
 export * from './governance';
 export * from './materialList';
 export * from './vehicle';
+export * from './fleet';
 export * from './plantLog';
 export * from './snag';

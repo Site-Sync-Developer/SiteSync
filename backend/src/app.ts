@@ -31,6 +31,7 @@ import plantLogsRoutes from './routes/plantLogs';
 import ramsRoutes from './routes/rams';
 import ticketsRoutes from './routes/tickets';
 import snagsRoutes from './routes/snags';
+import fleetRoutes from './routes/fleet';
 
 export function createApp() {
   const app = express();
@@ -50,7 +51,14 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '10mb' }));
+  app.use(
+    express.json({
+      limit: '10mb',
+      verify: (req, _res, buf) => {
+        (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+      },
+    })
+  );
 
   const uploadsRoot = path.join(process.cwd(), 'uploads');
   app.use('/files', express.static(uploadsRoot));
@@ -89,6 +97,7 @@ export function createApp() {
   app.use('/api/trash', trashRoutes);
   app.use('/api/material-lists', materialListsRoutes);
   app.use('/api/vehicles', vehiclesRoutes);
+  app.use('/api/fleet', fleetRoutes);
   app.use('/api/plant-logs', plantLogsRoutes);
   app.use('/api/rams', ramsRoutes);
   app.use('/api/tickets', ticketsRoutes);
