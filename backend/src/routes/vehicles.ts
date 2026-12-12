@@ -7,6 +7,9 @@ import { authMiddleware, effectiveRole } from '../middleware/auth';
 import { createNotification } from '../lib/createNotification';
 import { dispatchVehiclePortalWebhook } from '../lib/portalWebhook';
 import * as S from '../lib/serialize';
+import { maskFuelCard } from '../services/fleetFuel/card';
+import { parseTrackerProvider } from '../services/fleetTracking/types';
+import { validateBulkVehicleImport } from '../services/fleetVehicles/bulkImport';
 
 const router = Router();
 router.use(authMiddleware);
@@ -71,6 +74,12 @@ function optionalText(value: unknown, max: number): string | null | undefined {
   return text.slice(0, max);
 }
 
+function storeFuelCard(value: unknown): string | null | undefined {
+  const text = optionalText(value, 64);
+  if (text == null) return text;
+  return maskFuelCard(text);
+}
+
 function isUniqueConflict(err: unknown): boolean {
   return typeof err === 'object' && err !== null && 'code' in err && (err as { code: string }).code === 'P2002';
 }
@@ -81,7 +90,12 @@ function publishVehicle(req: AuthedRequest, vehicle: ReturnType<typeof S.vehicle
   const io = req.app.get('io') as IoServer | undefined;
   // Company room includes every signed-in member. Omit fuel-card and tracker
   // values from the broadcast; clients refetch the records they are allowed to see.
-  const { fuel_card_number: _fuelCard, tracker_id: _tracker, ...broadcast } = vehicle;
+  const {
+    fuel_card_number: _fuelCard,
+    tracker_id: _tracker,
+    tracker_device_id: _trackerDevice,
+    ...broadcast
+  } = vehicle;
   io?.to(`company:${companyId}`).emit('vehicle:updated', {
     event: 'vehicle.updated',
     companyId,
@@ -180,6 +194,9 @@ router.post('/', async (req: AuthedRequest, res) => {
     if (!assignee) return res.status(400).json({ error: 'Assigned user is not an active member of this company' });
   }
 
+  const trackerProvider = parseTrackerProvider(pick(body, 'tracker_provider', 'trackerProvider'));
+  if (!trackerProvider.ok) return res.status(400).json({ error: 'tracker_provider is invalid' });
+
   const now = new Date();
   try {
     const created = await prisma.$transaction(async (tx) => {
@@ -190,8 +207,12 @@ router.post('/', async (req: AuthedRequest, res) => {
           make: optionalText(pick(body, 'make'), 80) ?? null,
           model: optionalText(pick(body, 'model'), 80) ?? null,
           nickname: optionalText(pick(body, 'nickname'), 80) ?? null,
-          fuelCardNumber: optionalText(pick(body, 'fuel_card_number', 'fuelCardNumber'), 64) ?? null,
+          fuelCardNumber: storeFuelCard(pick(body, 'fuel_card_number', 'fuelCardNumber')) ?? null,
+          fuelCardProvider:
+            optionalText(pick(body, 'fuel_card_provider', 'fuelCardProvider'), 40)?.toLowerCase() ?? null,
           trackerId: optionalText(pick(body, 'tracker_id', 'trackerId'), 64) ?? null,
+          trackerDeviceId: optionalText(pick(body, 'tracker_device_id', 'trackerDeviceId'), 64) ?? null,
+          ...(trackerProvider.value !== undefined ? { trackerProvider: trackerProvider.value } : {}),
           notes: optionalText(pick(body, 'notes'), 2000) ?? null,
           assignedUserId,
           assignedAt: assignedUserId ? now : null,
@@ -250,10 +271,19 @@ router.put('/:id', async (req: AuthedRequest, res) => {
   if (model !== undefined) data.model = model;
   const nickname = optionalText(pick(body, 'nickname'), 80);
   if (nickname !== undefined) data.nickname = nickname;
-  const fuelCardNumber = optionalText(pick(body, 'fuel_card_number', 'fuelCardNumber'), 64);
+  const fuelCardNumber = storeFuelCard(pick(body, 'fuel_card_number', 'fuelCardNumber'));
   if (fuelCardNumber !== undefined) data.fuelCardNumber = fuelCardNumber;
+  const fuelCardProvider = optionalText(pick(body, 'fuel_card_provider', 'fuelCardProvider'), 40);
+  if (fuelCardProvider !== undefined) data.fuelCardProvider = fuelCardProvider?.toLowerCase() ?? null;
   const trackerId = optionalText(pick(body, 'tracker_id', 'trackerId'), 64);
   if (trackerId !== undefined) data.trackerId = trackerId;
+  const trackerDeviceId = optionalText(pick(body, 'tracker_device_id', 'trackerDeviceId'), 64);
+  if (trackerDeviceId !== undefined) data.trackerDeviceId = trackerDeviceId;
+  if (pick(body, 'tracker_provider', 'trackerProvider') !== undefined) {
+    const parsed = parseTrackerProvider(pick(body, 'tracker_provider', 'trackerProvider'));
+    if (!parsed.ok || parsed.value === undefined) return res.status(400).json({ error: 'tracker_provider is invalid' });
+    data.trackerProvider = parsed.value;
+  }
   const notes = optionalText(pick(body, 'notes'), 2000);
   if (notes !== undefined) data.notes = notes;
 
@@ -435,6 +465,168 @@ router.delete('/:id', async (req: AuthedRequest, res) => {
   const payload = S.vehicle(updated);
   publishVehicle(req, payload);
   res.json(payload);
+});
+
+router.post('/bulk-import', async (req: AuthedRequest, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  const companyId = requireCompany(req, res);
+  if (!companyId) return;
+  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } });
+  if (!company) return res.status(400).json({ error: 'Select a company' });
+
+  const validated = validateBulkVehicleImport(req.body, { expectedCompanyName: company.name });
+  if (!validated.vehicles.length) {
+    return res.status(400).json({
+      error: validated.errors[0]?.message ?? 'No valid vehicles to import',
+      created: 0,
+      updated: 0,
+      assigned: 0,
+      errors: validated.errors,
+      unmatched_drivers: [],
+    });
+  }
+
+  const emails = [
+    ...new Set(validated.vehicles.flatMap((row) => (row.assignedDriverEmail ? [row.assignedDriverEmail] : []))),
+  ];
+  const drivers = new Map<string, { id: string }>();
+  if (emails.length) {
+    const users = await prisma.user.findMany({
+      where: {
+        isActive: true,
+        deletedAt: null,
+        OR: emails.map((email) => ({ email: { equals: email, mode: 'insensitive' as const } })),
+      },
+      select: {
+        id: true,
+        email: true,
+        companyId: true,
+        memberships: { where: { companyId }, select: { companyId: true } },
+      },
+    });
+    for (const user of users) {
+      if (user.companyId === companyId || user.memberships.length > 0) {
+        drivers.set(user.email.toLowerCase(), { id: user.id });
+      }
+    }
+  }
+
+  const existing = await prisma.vehicle.findMany({ where: { companyId } });
+  let created = 0;
+  let updated = 0;
+  let assigned = 0;
+  const unmatchedDrivers: string[] = [];
+  const errors = [...validated.errors];
+
+  for (const row of validated.vehicles) {
+    const driver = row.assignedDriverEmail ? drivers.get(row.assignedDriverEmail) : undefined;
+    if (row.assignedDriverEmail && !driver) unmatchedDrivers.push(row.assignedDriverEmail);
+    const compact = row.registration.replace(/\s+/g, '');
+    const current = existing.find((vehicle) => vehicle.registration.replace(/\s+/g, '').toUpperCase() === compact);
+    const now = new Date();
+    try {
+      if (!current) {
+        const vehicle = await prisma.$transaction(async (tx) => {
+          const createdVehicle = await tx.vehicle.create({
+            data: {
+              companyId,
+              registration: row.registration,
+              make: row.make ?? null,
+              model: row.model ?? null,
+              fuelCardNumber: row.fuelCardNumber ?? null,
+              fuelCardProvider: row.fuelCardNumber ? 'wex_esso' : null,
+              trackerProvider: row.trackerProvider ?? 'none',
+              trackerDeviceId: row.trackerDeviceId ?? null,
+              trackerId: row.trackerDeviceId ?? null,
+              assignedUserId: driver?.id ?? null,
+              assignedAt: driver ? now : null,
+            },
+          });
+          if (driver) {
+            await tx.vehicleAssignmentHistory.create({
+              data: {
+                companyId,
+                vehicleId: createdVehicle.id,
+                userId: driver.id,
+                assignedByUserId: req.userId,
+                assignedAt: now,
+              },
+            });
+          }
+          return createdVehicle;
+        });
+        existing.push(vehicle);
+        created += 1;
+        if (driver) {
+          assigned += 1;
+          await notifyAssignedDriver(req, driver.id, vehicle.registration, vehicle.nickname);
+        }
+      } else {
+        const data: Prisma.VehicleUncheckedUpdateInput = { isActive: true };
+        if (row.make !== undefined) data.make = row.make;
+        if (row.model !== undefined) data.model = row.model;
+        if (row.fuelCardNumber !== undefined) {
+          data.fuelCardNumber = row.fuelCardNumber;
+          data.fuelCardProvider = row.fuelCardNumber ? 'wex_esso' : null;
+        }
+        if (row.trackerProvider !== undefined) data.trackerProvider = row.trackerProvider;
+        if (row.trackerDeviceId !== undefined) {
+          data.trackerDeviceId = row.trackerDeviceId;
+          if (row.trackerDeviceId && !current.trackerId) data.trackerId = row.trackerDeviceId;
+        }
+        const nextDriverId = driver?.id;
+        const driverChanged = Boolean(nextDriverId) && nextDriverId !== current.assignedUserId;
+        if (driverChanged && nextDriverId) {
+          data.assignedUserId = nextDriverId;
+          data.assignedAt = now;
+        }
+        await prisma.$transaction(async (tx) => {
+          if (driverChanged && nextDriverId) {
+            await tx.vehicleAssignmentHistory.updateMany({
+              where: { vehicleId: current.id, unassignedAt: null },
+              data: { unassignedAt: now },
+            });
+            await tx.vehicleAssignmentHistory.create({
+              data: {
+                companyId,
+                vehicleId: current.id,
+                userId: nextDriverId,
+                assignedByUserId: req.userId,
+                assignedAt: now,
+              },
+            });
+          }
+          await tx.vehicle.update({ where: { id: current.id }, data });
+        });
+        current.isActive = true;
+        if (driverChanged && nextDriverId) {
+          current.assignedUserId = nextDriverId;
+          assigned += 1;
+          await notifyAssignedDriver(req, nextDriverId, current.registration, current.nickname);
+        }
+        updated += 1;
+      }
+      const savedId = current?.id ?? existing[existing.length - 1]?.id;
+      if (savedId) {
+        const full = await loadVehicle(savedId, companyId);
+        if (full) publishVehicle(req, S.vehicle(full));
+      }
+    } catch (err) {
+      if (isUniqueConflict(err)) {
+        errors.push({ index: row.index, message: `Could not save ${row.registration}` });
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  res.json({
+    created,
+    updated,
+    assigned,
+    errors,
+    unmatched_drivers: [...new Set(unmatchedDrivers)],
+  });
 });
 
 export default router;

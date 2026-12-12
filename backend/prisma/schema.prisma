@@ -89,6 +89,9 @@ model Company {
   ramsSignOffs      RamsSignOff[]
   staffTickets      StaffTicket[]
   snags             Snag[]
+  vehicleLocationPings VehicleLocationPing[]
+  fuelTransactions     FuelTransaction[]
+  fleetIntegrations    FleetIntegrationConfig[]
 }
 
 model User {
@@ -143,6 +146,7 @@ model User {
   snagsAssigned          Snag[] @relation("SnagAssignedTo")
   snagsFixed             Snag[] @relation("SnagFixedBy")
   snagsSignedOff         Snag[] @relation("SnagSignedOffBy")
+  fuelTransactionsDriven FuelTransaction[] @relation("FuelTransactionDriver")
 
   @@index([companyId])
   @@index([companyId, deletedAt])
@@ -219,6 +223,34 @@ model Project {
   @@index([assignedStaffIds], type: Gin)
 }
 
+enum TrackerProvider {
+  none
+  quartix
+  ram_tracking
+  generic_webhook
+}
+
+enum LocationPingSource {
+  quartix
+  ram_tracking
+  webhook
+  mobile_gps
+  manual
+}
+
+enum FuelTransactionProvider {
+  wex_esso
+  manual
+  csv_import
+}
+
+enum FleetIntegrationProvider {
+  quartix
+  ram_tracking
+  generic_webhook
+  wex_esso
+}
+
 /// Company fleet vehicle. `assignedUserId` is the driver currently responsible for it.
 model Vehicle {
   id             String    @id @default(uuid())
@@ -229,8 +261,22 @@ model Vehicle {
   make           String?
   model          String?
   nickname       String?
+  /// Masked card ref or last 4. Never a full PAN.
   fuelCardNumber String?   @map("fuel_card_number")
+  /// Fuel card scheme, for example `wex_esso`.
+  fuelCardProvider String? @map("fuel_card_provider")
   trackerId      String?   @map("tracker_id")
+  /// Hardware tracker family. `none` until a provider feed is connected.
+  trackerProvider TrackerProvider @default(none) @map("tracker_provider")
+  /// Provider device id. Kept separate from the legacy `trackerId` label.
+  trackerDeviceId String?  @map("tracker_device_id")
+  lastLatitude   Float?    @map("last_latitude")
+  lastLongitude  Float?    @map("last_longitude")
+  lastSpeedMph   Float?    @map("last_speed_mph")
+  lastHeading    Float?    @map("last_heading")
+  lastLocationAt DateTime? @map("last_location_at")
+  lastLocationLabel String? @map("last_location_label")
+  ignitionOn     Boolean?  @map("ignition_on")
   notes          String?
   isActive       Boolean   @default(true) @map("is_active")
   assignedUserId String?   @map("assigned_user_id")
@@ -240,10 +286,13 @@ model Vehicle {
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   assignmentHistory VehicleAssignmentHistory[]
+  locationPings     VehicleLocationPing[]
+  fuelTransactions  FuelTransaction[]
 
   @@unique([companyId, registration])
   @@index([companyId, isActive])
   @@index([assignedUserId])
+  @@index([trackerDeviceId])
   @@map("vehicles")
 }
 
@@ -269,6 +318,79 @@ model VehicleAssignmentHistory {
 
   @@index([vehicleId, assignedAt])
   @@map("vehicle_assignment_history")
+}
+
+/// One GPS fix for a company vehicle, from a hardware tracker or the staff app.
+model VehicleLocationPing {
+  id           String             @id @default(uuid())
+  companyId    String             @map("company_id")
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicleId    String             @map("vehicle_id")
+  vehicle      Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  latitude     Float
+  longitude    Float
+  speedMph     Float?             @map("speed_mph")
+  heading      Float?
+  ignitionOn   Boolean?           @map("ignition_on")
+  addressLabel String?            @map("address_label")
+  source       LocationPingSource
+  recordedAt   DateTime           @map("recorded_at")
+  createdAt    DateTime           @default(now()) @map("created_at")
+
+  @@index([companyId, vehicleId, recordedAt])
+  @@map("vehicle_location_pings")
+}
+
+/// Fuel-card purchase. Amounts are integer pence. `externalRef` dedupes re-imports per company.
+model FuelTransaction {
+  id                String                  @id @default(uuid())
+  companyId         String                  @map("company_id")
+  company           Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicleId         String?                 @map("vehicle_id")
+  vehicle           Vehicle?                @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  driverId          String?                 @map("driver_id")
+  driver            User?                   @relation("FuelTransactionDriver", fields: [driverId], references: [id], onDelete: SetNull)
+  /// Masked card ref or last 4. Never a full PAN.
+  cardNumber        String                  @map("card_number")
+  provider          FuelTransactionProvider
+  transactionDate   DateTime                @map("transaction_date")
+  stationName       String?                 @map("station_name")
+  stationPostcode   String?                 @map("station_postcode")
+  fuelType          String?                 @map("fuel_type")
+  litres            Float?
+  netAmountPence    Int                     @map("net_amount_pence")
+  vatAmountPence    Int?                    @map("vat_amount_pence")
+  grossAmountPence  Int                     @map("gross_amount_pence")
+  odometerMiles     Int?                    @map("odometer_miles")
+  externalRef       String?                 @map("external_ref")
+  createdAt         DateTime                @default(now()) @map("created_at")
+
+  @@unique([companyId, externalRef])
+  @@index([companyId, transactionDate])
+  @@index([companyId, vehicleId])
+  @@map("fuel_transactions")
+}
+
+/// Per-company switch for a tracker or fuel-card provider. Secrets are hashes or env vars, never returned by GET.
+model FleetIntegrationConfig {
+  id                String                   @id @default(uuid())
+  companyId         String                   @map("company_id")
+  company           Company                  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  provider          FleetIntegrationProvider
+  enabled           Boolean                  @default(false)
+  /// SHA-256 of the inbound webhook secret. The raw secret is never stored or returned.
+  webhookSecretHash String?                  @map("webhook_secret_hash")
+  apiBaseUrl        String?                  @map("api_base_url")
+  lastSyncAt        DateTime?                @map("last_sync_at")
+  lastSyncStatus    String?                  @map("last_sync_status")
+  lastSyncError     String?                  @map("last_sync_error") @db.Text
+  /// Non-secret provider options. API keys stay in environment variables.
+  metadataJson      Json?                    @map("metadata_json")
+  createdAt         DateTime                 @default(now()) @map("created_at")
+  updatedAt         DateTime                 @updatedAt @map("updated_at")
+
+  @@unique([companyId, provider])
+  @@map("fleet_integration_configs")
 }
 
 enum PlantOwnership {

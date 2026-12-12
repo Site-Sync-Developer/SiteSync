@@ -13,6 +13,8 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useAuthContext,
@@ -21,6 +23,7 @@ import {
   vehiclesService,
 } from '@sitesync/shared';
 import type { User, Vehicle, VehicleAssignment, VehicleWritePayload } from '@sitesync/shared';
+import type { DashboardStackParamList } from '../../navigation/DashboardStack';
 
 type Draft = {
   registration: string;
@@ -65,6 +68,7 @@ function vehicleTitle(vehicle: Vehicle): string {
 }
 
 export function VehiclesScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const { user } = useAuthContext();
   const { activeCompanyId } = useCompanyContext();
   const queryClient = useQueryClient();
@@ -148,12 +152,17 @@ export function VehiclesScreen() {
       <Text style={styles.subheader}>
         Company vans, the responsible driver logged to each one, and whether they have signed off.
       </Text>
-      <TouchableOpacity
-        style={styles.addBtn}
-        onPress={() => setEditor({ vehicle: null, draft: emptyDraft() })}
-      >
-        <Text style={styles.addBtnText}>Add vehicle</Text>
-      </TouchableOpacity>
+      <View style={styles.buttonRow}>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={() => setEditor({ vehicle: null, draft: emptyDraft() })}
+        >
+          <Text style={styles.addBtnText}>Add vehicle</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.trackBtn} onPress={() => navigation.navigate('FleetLive')}>
+          <Text style={styles.trackBtnText}>Live tracking & fuel</Text>
+        </TouchableOpacity>
+      </View>
       <FlatList
         data={vehicles}
         keyExtractor={(item) => item.id}
@@ -552,15 +561,25 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: { fontSize: 28, fontWeight: '700', color: '#161616' },
   subheader: { fontSize: 14, color: '#6f6f78', marginTop: 4, marginBottom: 14 },
+  buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   addBtn: {
     alignSelf: 'flex-start',
     borderRadius: 10,
     backgroundColor: '#4a026f',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    marginBottom: 14,
   },
   addBtnText: { color: '#fff', fontWeight: '700' },
+  trackBtn: {
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#4a026f',
+    backgroundColor: '#fff',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  trackBtnText: { color: '#4a026f', fontWeight: '700' },
   empty: { textAlign: 'center', color: '#7a7a84', marginTop: 24, marginBottom: 12 },
   card: {
     backgroundColor: 'rgba(255,255,255,0.55)',

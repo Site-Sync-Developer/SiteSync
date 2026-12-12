@@ -17,7 +17,17 @@ export interface Vehicle {
   model?: string;
   nickname?: string;
   fuel_card_number?: string;
+  fuel_card_provider?: string;
   tracker_id?: string;
+  tracker_provider?: 'none' | 'quartix' | 'ram_tracking' | 'generic_webhook';
+  tracker_device_id?: string;
+  last_latitude?: number;
+  last_longitude?: number;
+  last_speed_mph?: number;
+  last_heading?: number;
+  last_location_at?: string;
+  last_location_label?: string;
+  ignition_on?: boolean;
   notes?: string;
   is_active: boolean;
   assigned_user_id?: string;

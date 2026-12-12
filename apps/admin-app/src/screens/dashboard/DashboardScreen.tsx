@@ -238,6 +238,7 @@ export function DashboardScreen() {
       badge?: number;
     }[] = [
       { title: 'Vehicles', subtitle: 'Vans & responsible drivers', icon: 'car-outline', route: 'Vehicles', need: 'manage_vehicles' },
+      { title: 'Live tracking', subtitle: 'GPS and fuel cards', icon: 'navigate-outline', route: 'FleetLive', need: 'manage_vehicles' },
       { title: 'Governance', subtitle: 'Global platform overview', icon: 'globe-outline', route: 'Governance', need: 'cross_company' },
       { title: 'Users', subtitle: 'Team & roles', icon: 'people-outline', route: 'Users', need: 'manage_users' },
       { title: 'Projects', subtitle: 'Sites & jobs', icon: 'business-outline', route: 'Projects', need: 'manage_projects' },

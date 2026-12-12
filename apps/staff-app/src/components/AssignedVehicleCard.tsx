@@ -9,7 +9,8 @@ import {
   Alert,
 } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuthContext, vehiclesService } from '@sitesync/shared';
+import * as Location from 'expo-location';
+import { fleetService, useAuthContext, vehiclesService } from '@sitesync/shared';
 import type { Vehicle } from '@sitesync/shared';
 
 function errorMessage(e: unknown): string {
@@ -22,6 +23,13 @@ function formatWhen(iso?: string | null): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleString();
+}
+
+function trackerBadge(provider?: Vehicle['tracker_provider']): string {
+  if (provider === 'quartix') return 'Quartix tracker';
+  if (provider === 'ram_tracking') return 'RAM Tracking';
+  if (provider === 'generic_webhook') return 'GPS tracker';
+  return 'No hardware tracker';
 }
 
 function describeVehicle(vehicle: Vehicle): string {
@@ -38,6 +46,30 @@ export function AssignedVehicleCard() {
     queryKey: ['vehicles', 'mine', user?.id],
     queryFn: () => vehiclesService.list({ user_id: user!.id }),
     enabled: Boolean(user?.id),
+  });
+
+  const shareLocation = useMutation({
+    mutationFn: async (vehicleId: string) => {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        throw new Error('Location permission is needed to log this van.');
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const speed = position.coords.speed;
+      const heading = position.coords.heading;
+      return fleetService.ping(vehicleId, {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        speed_mph: speed != null && speed >= 0 ? Math.round(speed * 2.23694 * 10) / 10 : undefined,
+        heading: heading != null && heading >= 0 ? heading : undefined,
+        recorded_at: new Date(position.timestamp).toISOString(),
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+      Alert.alert('Location shared', 'This van check-in has been logged.');
+    },
+    onError: (e: unknown) => Alert.alert('Could not share location', errorMessage(e)),
   });
 
   const acknowledge = useMutation({
@@ -77,6 +109,22 @@ export function AssignedVehicleCard() {
             </Text>
             <Text style={styles.registration}>{vehicle.registration}</Text>
             {describeVehicle(vehicle) ? <Text style={styles.detail}>{describeVehicle(vehicle)}</Text> : null}
+            <View style={styles.badgeRow}>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{trackerBadge(vehicle.tracker_provider)}</Text>
+              </View>
+              {vehicle.fuel_card_number ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>Fuel card {vehicle.fuel_card_number}</Text>
+                </View>
+              ) : null}
+            </View>
+            {vehicle.last_location_at ? (
+              <Text style={styles.detail}>
+                Last location {formatWhen(vehicle.last_location_at)}
+                {vehicle.last_location_label ? ` · ${vehicle.last_location_label}` : ''}
+              </Text>
+            ) : null}
             {vehicle.responsibility_acknowledged ? (
               <View style={styles.confirmed}>
                 <Text style={styles.confirmedTitle}>Responsibility acknowledged</Text>
@@ -116,6 +164,17 @@ export function AssignedVehicleCard() {
                 </Pressable>
               </View>
             )}
+            <Pressable
+              style={({ pressed }) => [styles.secondary, pressed && styles.buttonPressed]}
+              disabled={shareLocation.isPending && shareLocation.variables === vehicle.id}
+              onPress={() => shareLocation.mutate(vehicle.id)}
+            >
+              <Text style={styles.secondaryText}>
+                {shareLocation.isPending && shareLocation.variables === vehicle.id
+                  ? 'Sharing location…'
+                  : 'Share current location'}
+              </Text>
+            </Pressable>
           </View>
         );
       })}
@@ -159,6 +218,19 @@ const styles = StyleSheet.create({
   },
   buttonPressed: { opacity: 0.85 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  badge: { backgroundColor: '#f3e8f8', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  badgeText: { color: '#4a026f', fontWeight: '700', fontSize: 12 },
+  secondary: {
+    marginTop: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#4a026f',
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+  secondaryText: { color: '#4a026f', fontSize: 15, fontWeight: '800' },
   confirmed: {
     marginTop: 12,
     backgroundColor: '#e8f5e9',
